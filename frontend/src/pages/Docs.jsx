@@ -31,7 +31,7 @@ const Docs = () => {
             and **Supabase (PostgreSQL)** for multi-tenant data isolation.
           </p>
           <div className="card" style={{ background: 'rgba(255,255,255,0.02)', marginTop: '1.5rem' }}>
-            <ul style={{ list-style: 'none', padding: 0 }}>
+            <ul style={{ listStyle: 'none', padding: 0 }}>
               <li style={{ marginBottom: '0.75rem' }}>🔹 <strong>Frontend:</strong> React 18 + Tailwind + Lucide Icons</li>
               <li style={{ marginBottom: '0.75rem' }}>🔹 <strong>Backend:</strong> Python 3.9 + OpenCV (Media Processing)</li>
               <li style={{ marginBottom: '0.75rem' }}>🔹 <strong>Auth:</strong> Supabase JWT-based Row Level Security</li>
