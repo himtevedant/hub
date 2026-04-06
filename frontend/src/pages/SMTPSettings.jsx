@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { PlusCircle, Trash2, Mail, ShieldAlert, CheckCircle } from 'lucide-react';
 
-export default function SMTPSettings() {
+export default function SMTPSettings({ session }) {
+  const token = session?.access_token;
   const [accounts, setAccounts] = useState([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +18,9 @@ export default function SMTPSettings() {
 
   const fetchAccounts = async () => {
     try {
-      const { data } = await axios.get('/api/smtp');
+      const { data } = await axios.get('/api/smtp', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setAccounts(data);
     } catch (err) {
       console.error("Failed to fetch SMTP accounts", err);
@@ -34,6 +37,8 @@ export default function SMTPSettings() {
         server,
         port,
         daily_limit: limit
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
       });
       setEmail('');
       setPassword('');
@@ -51,7 +56,9 @@ export default function SMTPSettings() {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this account?")) return;
     try {
-      await axios.delete(`/api/smtp/${id}`);
+      await axios.delete(`/api/smtp/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       fetchAccounts();
     } catch (err) {
       console.error("Failed to delete account", err);

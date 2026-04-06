@@ -3,7 +3,8 @@ import { UploadCloud, File, Image as ImageIcon, Send, Settings, MousePointer2, F
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
-export default function Dashboard() {
+export default function Dashboard({ session }) {
+  const token = session?.access_token;
   const [csvFile, setCsvFile] = useState(null);
   const [zipFile, setZipFile] = useState(null);
   const [templateFile, setTemplateFile] = useState(null);
@@ -42,7 +43,9 @@ export default function Dashboard() {
 
   const fetchSavedTemplates = async () => {
     try {
-      const { data } = await axios.get('/api/templates');
+      const { data } = await axios.get('/api/templates', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setSavedTemplates(data);
     } catch (err) {
       console.error(err);
@@ -51,11 +54,12 @@ export default function Dashboard() {
 
   const fetchSmtpAccounts = async () => {
     try {
-      const { data } = await axios.get('/api/smtp');
+      const { data } = await axios.get('/api/smtp', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setSmtpAccounts(data);
     } catch (err) {
       console.error(err);
-      alert('Error extracting template configuration');
     }
   };
 
@@ -81,7 +85,10 @@ export default function Dashboard() {
       }
       
       const res = await axios.post('/api/preview', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 
+          'Content-Type': 'multipart/form-data',
+          'Authorization': `Bearer ${token}`
+        }
       });
       setPreviewImage(res.data.preview_base64);
     } catch (err) {
@@ -164,50 +171,36 @@ export default function Dashboard() {
       // 1. Upload files
       const formData = new FormData();
       formData.append('csv', csvFile);
-      if (processingMode === 'auto' && templateFile) {
-        formData.append('template', templateFile);
-      }
-      if (processingMode === 'direct' && zipFile) {
-        formData.append('zip', zipFile);
-      }
-      
-      const res = await axios.post('/api/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-      
-      let taskId = '';
-      
       if (processingMode === 'auto') {
-        let finalTemplatePath = res.data.template_path;
-        if (!finalTemplatePath && selectedPresetId) {
-           const preset = savedTemplates.find(x => x.id == selectedPresetId);
-           if (preset) finalTemplatePath = preset.template_path;
+        let finalTemplatePath = '';
+        if (templateFile) {
+          formData.append('template', templateFile);
+        } else if (selectedPresetId) {
+          const preset = savedTemplates.find(x => x.id == selectedPresetId);
+          if (preset) finalTemplatePath = preset.template_path;
+          formData.append('template_path', finalTemplatePath);
         }
+        formData.append('template_config', JSON.stringify(config));
         
-        const processRes = await axios.post('/api/process', {
-          csv_path: res.data.csv_path,
-          template_path: finalTemplatePath,
-          sender_mode: senderMode,
-          selected_smtp: selectedSmtp,
-          template_config: config,
-          email_subject: emailSubject,
-          email_body: emailBody
+        const processRes = await axios.post('/api/process', formData, {
+          headers: { 
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${token}`
+          }
         });
         taskId = processRes.data.task_id;
       } else {
-        const processRes = await axios.post('/api/process_direct', {
-          csv_path: res.data.csv_path,
-          zip_path: res.data.zip_path,
-          sender_mode: senderMode,
-          selected_smtp: selectedSmtp,
-          email_subject: emailSubject,
-          email_body: emailBody
+        formData.append('zip', zipFile);
+        const processRes = await axios.post('/api/process_zip', formData, {
+          headers: { 
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${token}`
+          }
         });
         taskId = processRes.data.task_id;
       }
       
-      navigate('/status', { state: { taskId } });
-      
+      navigate(`/status?task_id=${taskId}`);
     } catch (error) {
       console.error("Error during generation", error);
       alert("Failed to start generation. Check console for details.");
@@ -238,7 +231,12 @@ export default function Dashboard() {
         formData.append('template_path', preset.template_path);
       }
       
-      await axios.post('/api/templates', formData);
+      await axios.post('/api/templates', formData, {
+        headers: { 
+          'Content-Type': 'multipart/form-data',
+          'Authorization': `Bearer ${token}`
+        }
+      });
       alert("Template Preset Saved successfully!");
       fetchSavedTemplates();
     } catch (e) {

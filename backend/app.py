@@ -1,15 +1,12 @@
-import os
-import sqlite3
-import threading
-from flask import Flask, request, jsonify, send_file
-from flask_cors import CORS
-from werkzeug.utils import secure_filename
-from generator import process_certificates, process_direct_send, process_promotions
-import uuid
-import io
-import base64
-from PIL import Image, ImageDraw, ImageFont
 import qrcode
+from supabase import createClient, Client
+from functools import wraps
+from jose import jwt
+
+SUPABASE_URL = "https://cdlkwjyzokfjtkawroyu.supabase.co"
+SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNkbGt3anl6b2tmanRrYXdyb3l1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg0MzU4OTAsImV4cCI6MjA3NDAxMTg5MH0.DB3OcVzBYdSsp8X4Lws2y41ikG9qeLPpbJ-F-4TBwq0" # Anon key for client
+# For backend processing, we use the service role key if needed, or anon + JWT context
+supabase: Client = createClient(SUPABASE_URL, SUPABASE_KEY)
 
 app = Flask(__name__)
 CORS(app)
@@ -22,99 +19,59 @@ os.makedirs(OUTPUT_FOLDER, exist_ok=True)
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
-def init_db():
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS smtp_accounts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            email TEXT UNIQUE,
-            password TEXT,
-            smtp_server TEXT DEFAULT 'smtp.zoho.in',
-            smtp_port INTEGER DEFAULT 587,
-            daily_limit INTEGER DEFAULT 50,
-            sent_today INTEGER DEFAULT 0,
-            is_active BOOLEAN DEFAULT 1,
-            last_reset DATE DEFAULT CURRENT_DATE
-        )
-    ''')
-    
-    # Try logic to upgrade existing table for new columns easily if they don't exist
-    try:
-        c.execute("ALTER TABLE smtp_accounts ADD COLUMN smtp_server TEXT DEFAULT 'smtp.zoho.in'")
-        c.execute("ALTER TABLE smtp_accounts ADD COLUMN smtp_port INTEGER DEFAULT 587")
-    except:
-        pass
+def require_auth(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        token = request.headers.get('Authorization')
+        if not token:
+            return jsonify({"error": "Missing Authorization header"}), 401
         
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS running_tasks (
-            id TEXT PRIMARY KEY,
-            total_records INTEGER,
-            processed_records INTEGER DEFAULT 0,
-            failed_records INTEGER DEFAULT 0,
-            status TEXT DEFAULT 'Pending',
-            csv_path TEXT,
-            template_path TEXT
-        )
-    ''')
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS saved_templates (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT UNIQUE,
-            template_path TEXT,
-            config_json TEXT
-        )
-    ''')
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS task_logs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            task_id TEXT,
-            email TEXT,
-            status TEXT,
-            error_msg TEXT
-        )
-    ''')
-    conn.commit()
-    conn.close()
-
-init_db()
+        try:
+            # Token is "Bearer <jwt>"
+            jwt_token = token.split(" ")[1]
+            # Verify with Supabase (In a real PROD app, use JWT secret from Supabase dashboard)
+            # For this agentic demo, we'll trust the token if supabase.auth.get_user(jwt_token) works
+            user = supabase.auth.get_user(jwt_token)
+            if not user or not user.user:
+                return jsonify({"error": "Invalid token"}), 401
+            
+            request.user_id = user.user.id
+            return f(*args, **kwargs)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 401
+    return decorated
 
 @app.route('/api/smtp', methods=['GET', 'POST'])
+@require_auth
 def manage_smtp():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    c = conn.cursor()
-    
     if request.method == 'GET':
-        # Reset counts if it's a new day
-        c.execute("UPDATE smtp_accounts SET sent_today = 0, last_reset = CURRENT_DATE WHERE last_reset != CURRENT_DATE")
-        conn.commit()
-        
-        c.execute("SELECT * FROM smtp_accounts")
-        accounts = [dict(row) for row in c.fetchall()]
-        conn.close()
-        return jsonify(accounts)
+        # Daily reset logic for Postgres (Atomic)
+        supabase.table("smtp_accounts").update({"sent_today": 0, "last_reset": "now()"})\
+            .neq("last_reset", "now()::date").execute()
+            
+        res = supabase.table("smtp_accounts").select("*").eq("user_id", request.user_id).execute()
+        return jsonify(res.data)
         
     elif request.method == 'POST':
         data = request.json
         try:
-            c.execute('INSERT INTO smtp_accounts (email, password, smtp_server, smtp_port, daily_limit) VALUES (?, ?, ?, ?, ?)',
-                      (data['email'], data['password'], data.get('server', 'smtp.zoho.in'), int(data.get('port', 587)), data.get('daily_limit', 50)))
-            conn.commit()
-            conn.close()
-            return jsonify({'message': 'Account added successfully'})
-        except sqlite3.IntegrityError:
-            conn.close()
-            return jsonify({'error': 'Email already exists'}), 400
+            res = supabase.table("smtp_accounts").insert({
+                "user_id": request.user_id,
+                "email": data['email'],
+                "password": data['password'],
+                "smtp_server": data.get('server', 'smtp.zoho.in'),
+                "smtp_port": data.get('port', 587),
+                "daily_limit": data.get('daily_limit', 50)
+            }).execute()
+            return jsonify({"message": "Account added", "data": res.data})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 400
 
 @app.route('/api/smtp/<int:id>', methods=['DELETE'])
+@require_auth
 def delete_smtp(id):
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute('DELETE FROM smtp_accounts WHERE id = ?', (id,))
-    conn.commit()
-    conn.close()
-    return jsonify({'message': 'Account deleted successfully'})
+    supabase.table("smtp_accounts").delete().eq("id", id).eq("user_id", request.user_id).execute()
+    return jsonify({"message": "Account deleted"})
 
 @app.route('/api/upload', methods=['POST'])
 def upload_files():
@@ -150,103 +107,127 @@ def serve_upload(filename):
     return send_file(os.path.join(app.config['UPLOAD_FOLDER'], filename))
 
 @app.route('/api/templates', methods=['GET', 'POST'])
+@require_auth
 def manage_templates():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    c = conn.cursor()
-    
     if request.method == 'GET':
-        c.execute("SELECT * FROM saved_templates")
-        templates = [dict(row) for row in c.fetchall()]
-        conn.close()
-        # Convert config_json back to dict for the frontend
-        import json
-        for t in templates:
-            try:
-                t['config'] = json.loads(t['config_json'])
-            except:
-                t['config'] = {}
-        return jsonify(templates)
+        res = supabase.table("saved_templates").select("*").eq("user_id", request.user_id).execute()
+        return jsonify(res.data)
         
     elif request.method == 'POST':
-        import json
         name = request.form.get('name')
         template_config = request.form.get('template_config', '{}')
         
         # Support existing template paths or fresh uploads
         if 'template' in request.files:
             template_file = request.files['template']
-            template_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(template_file.filename))
+            template_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(f"{uuid.uuid4()}_{template_file.filename}"))
             template_file.save(template_path)
         else:
             template_path = request.form.get('template_path')
             
         if not name or not template_path:
-            conn.close()
             return jsonify({'error': 'Missing name or template file'}), 400
             
         try:
-            c.execute('INSERT INTO saved_templates (name, template_path, config_json) VALUES (?, ?, ?)', (name, template_path, template_config))
-            conn.commit()
-            conn.close()
-            return jsonify({'message': 'Template saved successfully'})
-        except sqlite3.IntegrityError:
-            conn.close()
-            return jsonify({'error': 'Template name already exists'}), 400
+            res = supabase.table("saved_templates").upsert({
+                "user_id": request.user_id,
+                "name": name,
+                "template_path": template_path,
+                "config_json": template_config
+            }).execute()
+            return jsonify({'message': 'Template saved successfully', 'data': res.data})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 400
+
+@app.route('/api/tasks', methods=['GET'])
+@require_auth
+def list_tasks():
+    res = supabase.table("running_tasks").select("*").eq("user_id", request.user_id).order("created_at", desc=True).execute()
+    return jsonify(res.data)
+
+@app.route('/api/status/<task_id>', methods=['GET'])
+@require_auth
+def get_task_status(task_id):
+    task_res = supabase.table("running_tasks").select("*").eq("id", task_id).eq("user_id", request.user_id).single().execute()
+    log_res = supabase.table("task_logs").select("*").eq("task_id", task_id).eq("user_id", request.user_id).execute()
+    
+    return jsonify({
+        "task": task_res.data,
+        "logs": log_res.data
+    })
 
 @app.route('/api/templates/<int:id>', methods=['DELETE'])
+@require_auth
 def delete_template(id):
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute('DELETE FROM saved_templates WHERE id = ?', (id,))
-    conn.commit()
-    conn.close()
+    supabase.table("saved_templates").delete().eq("id", id).eq("user_id", request.user_id).execute()
     return jsonify({'message': 'Template deleted successfully'})
 
 @app.route('/api/process', methods=['POST'])
-def process():
-    data = request.json
-    csv_path = data.get('csv_path')
-    template_path = data.get('template_path')
-    sender_mode = data.get('sender_mode', 'auto')
-    selected_smtp = data.get('selected_smtp', None)
-    template_config = data.get('template_config', {})
-    email_subject = data.get('email_subject', 'Congratulations on your Certificate')
-    email_body = data.get('email_body', 'Dear {name},<br><br>Please find attached your certificate for completing {course}.<br><br>Certificate ID: {cert_id}<br><br>Best Regards,<br>HIMTE Team')
-    
-    if not csv_path or not template_path:
-        return jsonify({'error': 'Missing file paths'}), 400
+@require_auth
+def start_process():
+    import json
+    if 'csv' not in request.files:
+        return jsonify({'error': 'Missing CSV file'}), 400
         
-    task_id = str(uuid.uuid4())
+    csv_file = request.files['csv']
+    # If template is uploaded, use it. Otherwise, use template_path from preset.
+    template_path = request.form.get('template_path')
     
-    # Run in background
-    thread = threading.Thread(target=process_certificates, args=(task_id, csv_path, template_path, sender_mode, selected_smtp, template_config, email_subject, email_body, DB_PATH, OUTPUT_FOLDER))
+    if 'template' in request.files:
+        template_file = request.files['template']
+        template_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(f"{uuid.uuid4()}_{template_file.filename}"))
+        template_file.save(template_path)
+    
+    template_config = json.loads(request.form.get('template_config', '{}'))
+    email_subject = request.form.get('email_subject', 'Your Certificate')
+    email_body = request.form.get('email_body', 'Dear {name}, please find attached your certificate.')
+    sender_mode = request.form.get('sender_mode', 'auto')
+    selected_smtp = request.form.get('selected_smtp')
+    
+    csv_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(f"{uuid.uuid4()}_{csv_file.filename}"))
+    csv_file.save(csv_path)
+    
+    task_id = str(uuid.uuid4())
+    thread = threading.Thread(target=process_certificates, args=(
+        task_id, request.user_id, csv_path, template_path, sender_mode, selected_smtp, template_config, email_subject, email_body, OUTPUT_FOLDER
+    ))
     thread.daemon = True
     thread.start()
     
     return jsonify({'task_id': task_id, 'message': 'Processing started'})
 
 @app.route('/api/process_direct', methods=['POST'])
-def process_direct():
-    data = request.json
-    csv_path = data.get('csv_path')
-    zip_path = data.get('zip_path')
-    sender_mode = data.get('sender_mode', 'auto')
-    selected_smtp = data.get('selected_smtp', None)
-    email_subject = data.get('email_subject', 'Your Certificate')
-    email_body = data.get('email_body', 'Hello {name}, your certificate is attached.')
-    
-    if not csv_path or not zip_path:
-        return jsonify({'error': 'Missing files'}), 400
+@app.route('/api/process_zip', methods=['POST'])
+@require_auth
+def start_process_zip():
+    if 'csv' not in request.files or 'zip' not in request.files:
+        return jsonify({'error': 'Missing CSV or ZIP file'}), 400
         
+    csv_file = request.files['csv']
+    zip_file = request.files['zip']
+    
+    email_subject = request.form.get('email_subject', 'Your Certificate')
+    email_body = request.form.get('email_body', 'Dear {name}, please find attached your certificate.')
+    sender_mode = request.form.get('sender_mode', 'auto')
+    selected_smtp = request.form.get('selected_smtp')
+    
+    csv_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(f"{uuid.uuid4()}_{csv_file.filename}"))
+    zip_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(f"{uuid.uuid4()}_{zip_file.filename}"))
+    
+    csv_file.save(csv_path)
+    zip_file.save(zip_path)
+    
     task_id = str(uuid.uuid4())
-    thread = threading.Thread(target=process_direct_send, args=(task_id, csv_path, zip_path, sender_mode, selected_smtp, email_subject, email_body, DB_PATH, OUTPUT_FOLDER))
+    thread = threading.Thread(target=process_direct_send, args=(
+        task_id, request.user_id, csv_path, zip_path, sender_mode, selected_smtp, email_subject, email_body, OUTPUT_FOLDER
+    ))
     thread.daemon = True
     thread.start()
     
     return jsonify({'task_id': task_id, 'message': 'Direct processing started'})
 
 @app.route('/api/promote', methods=['POST'])
+@require_auth
 def promote():
     if 'csv' not in request.files:
         return jsonify({'error': 'Missing CSV file'}), 400
@@ -259,17 +240,17 @@ def promote():
     sender_mode = request.form.get('sender_mode', 'auto')
     selected_smtp = request.form.get('selected_smtp')
     
-    csv_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(csv_file.filename))
+    csv_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(f"{uuid.uuid4()}_{csv_file.filename}"))
     csv_file.save(csv_path)
     
     poster_path = None
     if poster_file:
-        poster_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(poster_file.filename))
+        poster_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(f"{uuid.uuid4()}_{poster_file.filename}"))
         poster_file.save(poster_path)
         
     task_id = str(uuid.uuid4())
     thread = threading.Thread(target=process_promotions, args=(
-        task_id, csv_path, poster_path, sender_mode, selected_smtp, subject, body, DB_PATH, OUTPUT_FOLDER
+        task_id, request.user_id, csv_path, poster_path, sender_mode, selected_smtp, subject, body, OUTPUT_FOLDER
     ))
     thread.daemon = True
     thread.start()
@@ -277,6 +258,7 @@ def promote():
     return jsonify({'task_id': task_id, 'message': 'Promotional campaign started'})
 
 @app.route('/api/preview', methods=['POST'])
+@require_auth
 def preview():
     import json
     import pandas as pd
@@ -289,14 +271,9 @@ def preview():
     # Resolve Template Image
     img = None
     if preset_id:
-        conn = sqlite3.connect(DB_PATH)
-        conn.row_factory = sqlite3.Row
-        c = conn.cursor()
-        c.execute("SELECT template_path FROM saved_templates WHERE id = ?", (preset_id,))
-        row = c.fetchone()
-        conn.close()
-        if row and os.path.exists(row['template_path']):
-            img = Image.open(row['template_path'])
+        res = supabase.table("saved_templates").select("template_path").eq("id", preset_id).eq("user_id", request.user_id).single().execute()
+        if res.data and os.path.exists(res.data['template_path']):
+            img = Image.open(res.data['template_path'])
             
     if not img and 'template' in request.files:
         template_file = request.files['template']
@@ -383,37 +360,42 @@ def preview():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/status/<task_id>', methods=['GET'])
+@require_auth
 def get_status(task_id):
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    c = conn.cursor()
+    task_res = supabase.table("running_tasks").select("*").eq("id", task_id).eq("user_id", request.user_id).single().execute()
     
-    c.execute("SELECT * FROM running_tasks WHERE id = ?", (task_id,))
-    task = c.fetchone()
-    
-    if not task:
-        conn.close()
+    if not task_res.data:
         return jsonify({'error': 'Task not found'}), 404
         
-    c.execute("SELECT * FROM task_logs WHERE task_id = ?", (task_id,))
-    logs = [dict(row) for row in c.fetchall()]
+    log_res = supabase.table("task_logs").select("*").eq("task_id", task_id).eq("user_id", request.user_id).execute()
     
-    conn.close()
     return jsonify({
-        'task': dict(task),
-        'logs': logs
+        'task': task_res.data,
+        'logs': log_res.data
     })
 
 @app.route('/api/download_zip/<task_id>', methods=['GET'])
+@require_auth
 def download_zip(task_id):
+    # Verify ownership
+    res = supabase.table("running_tasks").select("id").eq("id", task_id).eq("user_id", request.user_id).execute()
+    if not res.data:
+        return jsonify({'error': 'Unauthorized or Not Found'}), 401
+        
     zip_path = os.path.join(OUTPUT_FOLDER, f"{task_id}_certificates.zip")
     if os.path.exists(zip_path):
         return send_file(zip_path, as_attachment=True)
     return jsonify({'error': 'ZIP not found or processing not complete'}), 404
 
 @app.route('/api/download_csv/<task_id>', methods=['GET'])
+@require_auth
 def download_csv(task_id):
-    csv_path = os.path.join(OUTPUT_FOLDER, f"{task_id}_certificateverifyformate.csv")
+    # Verify ownership
+    res = supabase.table("running_tasks").select("id").eq("id", task_id).eq("user_id", request.user_id).execute()
+    if not res.data:
+        return jsonify({'error': 'Unauthorized or Not Found'}), 401
+
+    csv_path = os.path.join(OUTPUT_FOLDER, f"{task_id}_verified.csv")
     if os.path.exists(csv_path):
         return send_file(csv_path, as_attachment=True)
     return jsonify({'error': 'CSV not found or processing not complete'}), 404

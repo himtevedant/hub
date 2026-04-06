@@ -3,7 +3,8 @@ import { UploadCloud, File, Send, Mail, Image as ImageIcon, FileText } from 'luc
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
-export default function Promotions() {
+export default function Promotions({ session }) {
+  const token = session?.access_token;
   const [csvFile, setCsvFile] = useState(null);
   const [posterFile, setPosterFile] = useState(null);
   const [subject, setSubject] = useState('Invitation to our Special Workshop');
@@ -20,7 +21,9 @@ export default function Promotions() {
 
   const fetchSmtpAccounts = async () => {
     try {
-      const { data } = await axios.get('/api/smtp');
+      const { data } = await axios.get('/api/smtp', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setSmtpAccounts(data);
     } catch (err) {
       console.error(err);
@@ -47,10 +50,14 @@ export default function Promotions() {
       formData.append('selected_smtp', selectedSmtp);
       
       const res = await axios.post('/api/promote', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 
+          'Content-Type': 'multipart/form-data',
+          'Authorization': `Bearer ${token}`
+        }
       });
       
-      navigate('/status', { state: { taskId: res.data.task_id } });
+      const taskId = res.data.task_id;
+      navigate(`/status?task_id=${taskId}`);
     } catch (err) {
       alert("Failed to start promotion: " + (err.response?.data?.error || err.message));
     } finally {

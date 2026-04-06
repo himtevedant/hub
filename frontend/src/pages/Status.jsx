@@ -3,9 +3,11 @@ import { useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { RefreshCw, Download, CheckCircle, AlertCircle, Clock } from 'lucide-react';
 
-export default function Status() {
+export default function Status({ session }) {
+  const token = session?.access_token;
   const location = useLocation();
-  const [taskId, setTaskId] = useState(location.state?.taskId || '');
+  const searchParams = new URLSearchParams(location.search);
+  const [taskId, setTaskId] = useState(searchParams.get('task_id') || '');
   const [task, setTask] = useState(null);
   const [logs, setLogs] = useState([]);
   const [isPolling, setIsPolling] = useState(false);
@@ -29,7 +31,9 @@ export default function Status() {
 
   const fetchStatus = async () => {
     try {
-      const { data } = await axios.get(`/api/status/${taskId}`);
+      const { data } = await axios.get(`/api/status/${taskId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setTask(data.task);
       setLogs(data.logs);
       
@@ -50,24 +54,44 @@ export default function Status() {
     }
   };
 
-  const handleDownloadCSV = () => {
+  const handleDownloadCSV = async () => {
     if (!taskId) return;
-    const link = document.createElement('a');
-    link.href = `/api/download_csv/${taskId}`;
-    link.setAttribute('download', `supabase_import_${taskId}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    try {
+      const response = await axios.get(`/api/download_csv/${taskId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `verified_leads_${taskId}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      console.error("Download failed", err);
+      alert("Failed to download CSV");
+    }
   };
 
-  const handleDownloadZIP = () => {
+  const handleDownloadZIP = async () => {
     if (!taskId) return;
-    const link = document.createElement('a');
-    link.href = `/api/download_zip/${taskId}`;
-    link.setAttribute('download', `certificates_${taskId}.zip`);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    try {
+      const response = await axios.get(`/api/download_zip/${taskId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `certificates_${taskId}.zip`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      console.error("Download failed", err);
+      alert("Failed to download ZIP");
+    }
   };
 
   return (
