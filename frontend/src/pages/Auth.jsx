@@ -58,10 +58,10 @@ export default function Auth() {
             <Award size={40} className="text-accent-secondary" />
           </div>
           <h2 style={{ fontSize: '1.75rem', fontWeight: '700' }}>
-            {isRegister ? 'Join HIMTE JI' : 'Welcome Back'}
+            {isRegister ? 'Join HIMTE HUB' : 'Welcome Back'}
           </h2>
           <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-            {isRegister ? 'Create your professional SaaS account' : 'Log in to manage your certifications'}
+            {isRegister ? 'Create your professional SaaS account' : 'Log in to manage your personalized media'}
           </p>
         </div>
 
@@ -134,7 +134,7 @@ export default function Auth() {
 
         <div style={{ textAlign: 'center', marginTop: '2rem', fontSize: '0.9rem' }}>
           <span style={{ color: 'var(--text-muted)' }}>
-            {isRegister ? 'Already have an account? ' : 'New to HIMTE JI? '}
+            {isRegister ? 'Already have an account? ' : 'New to HIMTE HUB? '}
           </span>
           <button 
             type="button"
