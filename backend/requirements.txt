@@ -1,0 +1,6 @@
+Flask
+flask-cors
+Pillow
+pandas
+qrcode
+waitress
