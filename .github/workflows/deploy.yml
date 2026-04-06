@@ -34,12 +34,12 @@ jobs:
             VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}
             VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
-      - name: Deploy to VPS
+      - name: Deploy to Server via SSH
         uses: appleboy/ssh-action@master
         with:
           host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          username: root
+          password: ${{ secrets.SERVER_PASSWORD }}
           script: |
             cd ~/himte-hub
             docker-compose -f docker-compose.prod.yml pull
