@@ -51,10 +51,10 @@ docker-compose -f docker-compose.prod.yml up -d --build
 ```
 
 ### 4. Domain & SSL (Nginx Proxy)
-To use a custom domain (e.g., `hub.himte.in`), we recommend installing Nginx on your VPS:
+To use a custom domain (e.g., `hub.vedanthimte.in`), we recommend installing Nginx on your VPS:
 ```bash
 sudo apt install nginx -y
-sudo certbot --nginx -d yourdomain.com
+sudo certbot --nginx -d hub.vedanthimte.in
 ```
 
 ---

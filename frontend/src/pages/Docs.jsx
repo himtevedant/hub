@@ -1,5 +1,5 @@
 import React from 'react';
-import { Terminal, Box, Database, Mail, ShieldCheck, Cpu } from 'lucide-react';
+import { Terminal, Box, Database, Mail, ShieldCheck, Cpu, ExternalLink } from 'lucide-react';
 
 const Docs = () => {
   return (
@@ -12,6 +12,7 @@ const Docs = () => {
           <a href="#env" className="nav-link"><ShieldCheck size={18} /> Environment</a>
           <a href="#csv" className="nav-link"><Database size={18} /> Data Layer</a>
           <a href="#smtp" className="nav-link"><Mail size={18} /> SMTP Engine</a>
+          <a href="#verification" className="nav-link"><ExternalLink size={18} /> Verification</a>
         </nav>
       </aside>
 
@@ -49,12 +50,12 @@ const Docs = () => {
             git clone [repository_url]<br />
             cd "CERTIFICATION SYSTEM"<br />
             # Create your .env file in the root<br />
-            docker-compose up -d --build
+            docker-compose -f docker-compose.prod.yml up -d --build
           </div>
           <p style={{ marginTop: '1.5rem' }}>
             <strong>Ports:</strong><br />
-            • Frontend: <code>http://localhost:80</code><br />
-            • API Target: <code>http://localhost:5000</code> (Proxied via Vite)
+            • Frontend: <code>http://localhost:8080</code> (Production Port)<br />
+            • API Target: <code>http://localhost:5000</code> (Internal)
           </p>
         </section>
 
@@ -95,6 +96,21 @@ const Docs = () => {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section id="verification" style={{ marginBottom: '5rem' }}>
+          <h2>🔍 Universal Verification</h2>
+          <p>
+            Every asset generated on Himte Hub includes a unique QR code. 
+            When scanned, it redirects to your verification endpoint:
+          </p>
+          <div className="code-block" style={{ color: 'var(--accent-secondary)' }}>
+            https://hub.vedanthimte.in/verify/[ASSET_UUID]
+          </div>
+          <p style={{ marginTop: '1rem' }}>
+            This is perfect for Certificates (authenticity) or Event Tickets 
+            (entry check-ins).
+          </p>
         </section>
 
         <section id="smtp" style={{ marginBottom: '5rem' }}>
