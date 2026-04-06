@@ -13,9 +13,16 @@ import zipfile
 import shutil
 import io
 from supabase import createClient, Client
+from dotenv import load_dotenv
 
-SUPABASE_URL = "https://cdlkwjyzokfjtkawroyu.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNkbGt3anl6b2tmanRrYXdyb3l1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg0MzU4OTAsImV4cCI6MjA3NDAxMTg5MH0.DB3OcVzBYdSsp8X4Lws2y41ikG9qeLPpbJ-F-4TBwq0"
+load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+
+if not SUPABASE_URL or not SUPABASE_KEY:
+    print("WARNING: Missing SUPABASE_URL or SUPABASE_KEY in generator!")
+
 supabase: Client = createClient(SUPABASE_URL, SUPABASE_KEY)
 
 def get_next_smtp(user_id, sender_mode, selected_smtp):

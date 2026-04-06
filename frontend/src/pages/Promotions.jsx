@@ -68,8 +68,8 @@ export default function Promotions({ session }) {
   return (
     <div className="animate-fade-in">
       <header className="page-header">
-        <h1 className="page-title">HIMTE JI CERTIFICATION - Promotions</h1>
-        <p className="page-subtitle">Send beautifully crafted workshop invitations and promotional event posters.</p>
+        <h1 className="page-title">Mass Marketing Hub</h1>
+        <p className="page-subtitle">Send personalized invitations, event tickets, and marketing media in bulk.</p>
       </header>
 
       <div className="grid-2">
@@ -162,7 +162,7 @@ export default function Promotions({ session }) {
           disabled={isProcessing}
           style={{ width: '100%', marginTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
         >
-          {isProcessing ? <><span className="loader"></span> Sending...</> : <><Send size={20} /> Launch Promotional Campaign</>}
+          {isProcessing ? <><span className="loader"></span> Sending...</> : <><Send size={20} /> Launch Campaign</>}
         </button>
       </div>
     </div>

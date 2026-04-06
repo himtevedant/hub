@@ -249,8 +249,8 @@ export default function Dashboard({ session }) {
   return (
     <div className="animate-fade-in">
       <header className="page-header">
-        <h1 className="page-title">HIMTE JI CERTIFICATION</h1>
-        <p className="page-subtitle">Professional Certificate Automation & Verification System</p>
+        <h1 className="page-title">Generator Hub</h1>
+        <p className="page-subtitle">Personalize and distribute mass media assets with Ease.</p>
       </header>
 
       <div className="grid-2" style={{ marginBottom: '1.5rem' }}>
@@ -282,7 +282,7 @@ export default function Dashboard({ session }) {
           <div className="card">
             <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <ImageIcon size={20} className="text-accent-secondary" />
-              2. Certificate Template
+              2. Multi-Asset Generation
             </h3>
             
             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
@@ -310,8 +310,9 @@ export default function Dashboard({ session }) {
                 />
                 <UploadCloud size={40} style={{ color: 'var(--text-muted)', marginBottom: '1rem' }} />
                 {templateFile ? (
-                  <div style={{ color: 'var(--success)', fontWeight: '500' }}>{templateFile.name} Selected</div>
-                ) : (
+                  <p style={{ color: templateFile ? 'var(--success)' : 'var(--text-muted)', fontWeight: 500 }}>
+                  {templateFile ? templateFile.name : 'Select Media Template (PNG/JPG)'}
+                </p>) : (
                   <div>
                     <div style={{ fontWeight: '500', marginBottom: '0.5rem' }}>Upload Blank PNG/JPG</div>
                     <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>From Canva</div>
@@ -351,7 +352,10 @@ export default function Dashboard({ session }) {
         <div className="card animate-fade-in" style={{ marginBottom: '1.5rem' }}>
           <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <MousePointer2 size={20} className="text-accent-secondary" />
-            3. Interactive Template Configurator
+            <h3 style={{ marginBottom: '1.5rem', fontWeight: 600 }}>3. Personalized Preview</h3>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
+              Upload your design (e.g. Certificate, Invite, Badge) as a PNG/JPG.
+            </p>
           </h3>
           <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
             Select a field on the left, then click anywhere on your certificate to position it. You can adjust the font size and color below. Note: Text is left-aligned starting precisely from the point you click.
@@ -576,9 +580,9 @@ export default function Dashboard({ session }) {
             style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1.5 }}
           >
             {isProcessing ? (
-              <><span className="loader"></span> Processing...</>
+              <><span className="loader"></span> Process Data & Notify</>
             ) : (
-              <><Send size={20} /> {processingMode === 'auto' ? 'Generate & Send' : 'Upload & Send'}</>
+              <><Send size={20} /> Process Data</>
             )}
           </button>
           

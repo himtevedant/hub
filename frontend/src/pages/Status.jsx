@@ -96,11 +96,10 @@ export default function Status({ session }) {
 
   return (
     <div className="animate-fade-in">
-      <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div>
-          <h1 className="page-title">HIMTE JI CERTIFICATION</h1>
-          <p className="page-subtitle">Track the generation and dispatch of your certificates.</p>
-        </div>
+      <header className="page-header">
+        <h1 className="page-title">Campaign Hub Status</h1>
+        <p className="page-subtitle">Track your mass asset generation and delivery campaigns in real-time.</p>
+      </header>
         
         <form onSubmit={handleSearch} style={{ display: 'flex', gap: '0.5rem' }}>
           <input 
@@ -113,7 +112,6 @@ export default function Status({ session }) {
           />
           <button type="submit" className="btn btn-secondary">Search</button>
         </form>
-      </header>
 
       {task ? (
         <div className="grid-2">
@@ -156,10 +154,9 @@ export default function Status({ session }) {
 
             {task.status === 'Completed' && (
               <div style={{ display: 'flex', gap: '1rem', borderTop: '1px solid var(--border)', paddingTop: '1.5rem', flexWrap: 'wrap' }}>
-                <button className="btn btn-primary" onClick={handleDownloadZIP} style={{ background: 'var(--accent-secondary)' }}>
-                  <Download size={18} />
-                  Download All Certificates (ZIP)
-                </button>
+                <button className="btn btn-primary" onClick={handleDownloadZIP} style={{ width: '100%' }}>
+                <Download size={20} /> Download Generated Assets (ZIP)
+              </button>
                 {task.csv_path && (
                   <button className="btn btn-secondary" onClick={handleDownloadCSV}>
                     <Download size={18} />

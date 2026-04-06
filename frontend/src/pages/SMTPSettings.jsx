@@ -68,8 +68,8 @@ export default function SMTPSettings({ session }) {
   return (
     <div className="animate-fade-in">
       <header className="page-header">
-        <h1 className="page-title">HIMTE JI CERTIFICATION</h1>
-        <p className="page-subtitle">Configure your SMTP rotator to bypass daily sending limits.</p>
+        <h1 className="page-title">Personalized Delivery Hub</h1>
+        <p className="page-subtitle">Configure your SMTP rotator for mass personalization and reliable delivery.</p>
       </header>
 
       <div className="grid-2">
