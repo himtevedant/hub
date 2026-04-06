@@ -1,0 +1,13 @@
+__pycache__
+*.pyc
+*.pyo
+venv
+.venv
+.env
+uploads
+outputs
+hcas.db
+Dockerfile
+README.md
+.git
+.gitignore
