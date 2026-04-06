@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  backend:
+    image: ${DOCKER_USERNAME}/himte-hub-backend:latest
+    container_name: himte-hub-backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_outputs:/app/outputs
+    env_file:
+      - .env
+    restart: always
+
+  frontend:
+    image: ${DOCKER_USERNAME}/himte-hub-frontend:latest
+    container_name: himte-hub-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  backend_uploads:
+  backend_outputs:

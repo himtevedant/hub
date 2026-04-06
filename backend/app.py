@@ -25,6 +25,12 @@ os.makedirs(OUTPUT_FOLDER, exist_ok=True)
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
+@app.route('/api/health', methods=['GET'])
+def health_check():
+    """Health check for Docker/Cloud monitoring."""
+    return jsonify({"status": "healthy", "service": "himte-hub-backend"}), 200
+
+# Authentication Decorator
 def require_auth(f):
     @wraps(f)
     def decorated(*args, **kwargs):
