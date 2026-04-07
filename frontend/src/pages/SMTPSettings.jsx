@@ -47,7 +47,12 @@ export default function SMTPSettings({ session }) {
       setLimit(50);
       fetchAccounts();
     } catch (err) {
-      alert(err.response?.data?.error || "Failed to add account");
+      const errorMessage = err.response?.data?.error 
+        || (err.response?.data ? JSON.stringify(err.response.data) : null)
+        || err.message 
+        || "Failed to add account";
+      alert("Error: " + errorMessage);
+      console.error("Full SMTP Add Error:", err);
     } finally {
       setIsSubmitting(false);
     }

@@ -93,7 +93,13 @@ def manage_smtp():
                  
             return jsonify({"message": "Account added", "data": res.data})
         except Exception as e:
-            return jsonify({'error': str(e)}), 400
+            error_msg = str(e)
+            if hasattr(e, 'message'):
+                error_msg = e.message
+            elif hasattr(e, 'details') and e.details:
+                error_msg = str(e.details)
+            print(f"SMTP Error: {e}")
+            return jsonify({'error': error_msg}), 400
 
 @app.route('/api/smtp/<int:id>', methods=['DELETE'])
 @require_auth
