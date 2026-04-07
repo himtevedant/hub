@@ -343,6 +343,7 @@ h1, h2, h3, h4, h5, h6 {
   margin-bottom: 1.5rem;
   background: linear-gradient(135deg, #fff 0%, #9494a0 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   line-height: 1.2;
 }

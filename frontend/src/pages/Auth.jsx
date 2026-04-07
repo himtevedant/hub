@@ -13,14 +13,25 @@ export default function Auth() {
   // FETCH GOVERNANCE STATUS ON MOUNT
   useEffect(() => {
     async function checkGovernance() {
-      const { data, error } = await supabase
-        .from('system_configs')
-        .select('value')
-        .eq('key', 'signups_enabled')
-        .single();
-      
-      if (!error && data) {
-        setSignupsEnabled(data.value === true);
+      try {
+        const { data, error } = await supabase
+          .from('system_configs')
+          .select('value')
+          .eq('key', 'signups_enabled')
+          .single();
+        
+        if (error) {
+          console.warn("Governance Check: Configuration not found. Defaulting to open registrations.");
+          return;
+        }
+
+        if (data) {
+          setSignupsEnabled(data.value === true);
+        }
+      } catch (err) {
+        console.error("Governance Error: Network failure while fetching platform state.");
+        // We default to true to allow standard operation during network instability
+        setSignupsEnabled(true);
       }
     }
     checkGovernance();
