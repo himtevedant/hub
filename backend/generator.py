@@ -17,11 +17,12 @@ from dotenv import load_dotenv
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 
-SUPABASE_URL = os.environ.get("SUPABASE_URL")
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+# Detect Supabase credentials (supporting standard and VITE_ prefixes for SaaS portability)
+SUPABASE_URL = os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY") or os.environ.get("VITE_SUPABASE_ANON_KEY")
 
 if not SUPABASE_URL or not SUPABASE_KEY:
-    print("WARNING: Missing SUPABASE_URL or SUPABASE_KEY in generator!")
+    raise ValueError("CRITICAL: Missing Supabase credentials (SUPABASE_URL/KEY or VITE_ versions). Check .env file.")
 
 supabase: Client = createClient(SUPABASE_URL, SUPABASE_KEY)
 
