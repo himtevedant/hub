@@ -75,6 +75,13 @@ python app.py
 
 ---
 
+### 2. Environment Configuration
+Create a `.env` file with your Supabase credentials. **Important:** Keys for the frontend must have the `VITE_` prefix:
+```env
+VITE_SUPABASE_URL=your-project-url
+VITE_SUPABASE_ANON_KEY=your-anon-key
+```
+
 ## 🔑 Environment Variables
 | Key | Description |
 | :--- | :--- |

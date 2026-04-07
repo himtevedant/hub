@@ -61,16 +61,22 @@ const Docs = () => {
 
         <section id="env" style={{ marginBottom: '5rem' }}>
           <h2>🔑 Environment Configuration</h2>
-          <p>Create a <code>.env</code> file in the project root with the following keys:</p>
+          <p>
+            Himte Hub uses a <strong>Dynamic Runtime Injector</strong>. This allows the same Docker image 
+            to be reused with different keys without rebuilding. Create a <code>.env</code> file in the 
+            project root:
+          </p>
           <div className="code-block">
             VITE_SUPABASE_URL=https://[id].supabase.co<br />
-            VITE_SUPABASE_ANON_KEY=[your_anon_key]<br />
-            SUPABASE_URL=https://[id].supabase.co<br />
-            SUPABASE_KEY=[your_service_role_or_anon_key]
+            VITE_SUPABASE_ANON_KEY=[your_anon_key]
           </div>
-          <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-            Note: Frontend keys must be prefixed with <code>VITE_</code>.
-          </p>
+          <div className="card" style={{ background: 'rgba(239, 68, 68, 0.05)', borderLeft: '4px solid #ef4444', marginTop: '1.5rem' }}>
+            <p style={{ fontSize: '0.875rem', margin: 0 }}>
+              <strong>⚠️ CRITICAL:</strong> Frontend keys MUST be prefixed with <code>VITE_</code>. 
+              If the app shows a blank screen, ensure your <code>.env</code> names match the template above 
+              and restart the container.
+            </p>
+          </div>
         </section>
 
         <section id="csv" style={{ marginBottom: '5rem' }}>
