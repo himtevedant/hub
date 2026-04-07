@@ -6,9 +6,11 @@ services:
       - "5000:5000"
     volumes:
       - backend_uploads:/app/uploads
-      - backend_outputs:/app/outputs
+      - backend_outputs:/app/output
     env_file:
       - .env
+    environment:
+      - FLASK_ENV=production
     restart: always
 
   frontend:

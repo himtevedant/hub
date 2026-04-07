@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { Mail, Lock, LogIn, UserPlus, Award, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Mail, Lock, LogIn, UserPlus, Award, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
 
 export default function Auth() {
   const [loading, setLoading] = useState(false);
@@ -9,6 +9,8 @@ export default function Auth() {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [signupsEnabled, setSignupsEnabled] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
   // FETCH GOVERNANCE STATUS ON MOUNT
   useEffect(() => {
@@ -40,25 +42,59 @@ export default function Auth() {
   const handleAuth = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMsg('');
+    setSuccessMsg('');
     
     try {
       if (isRegister) {
         if (!signupsEnabled) {
           throw new Error("Registrations are currently closed by the administrator.");
         }
-        const { error } = await supabase.auth.signUp({
+
+        if (password.length < 6) {
+          throw new Error("Password must be at least 6 characters long.");
+        }
+
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: { data: { full_name: fullName } }
         });
+
         if (error) throw error;
-        alert('Verification email dispatched. Please check your inbox.');
+
+        // Check if user already exists (Supabase returns a fake user with no identities)
+        if (data?.user?.identities?.length === 0) {
+          throw new Error("An account with this email already exists. Please sign in instead.");
+        }
+
+        setSuccessMsg('Account created! Check your email for a verification link.');
+        setEmail('');
+        setPassword('');
+        setFullName('');
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+        if (error) {
+          // Provide more user-friendly error messages
+          if (error.message.includes('Invalid login credentials')) {
+            throw new Error('Invalid email or password. Please try again.');
+          } else if (error.message.includes('Email not confirmed')) {
+            throw new Error('Please verify your email before signing in. Check your inbox for the confirmation link.');
+          } else {
+            throw error;
+          }
+        }
       }
     } catch (error) {
-      alert(error.message);
+      const message = error?.message || 'An unexpected error occurred. Please try again.';
+      
+      // Detect network/fetch errors specifically
+      if (message === 'Failed to fetch' || message.includes('fetch') || message.includes('NetworkError')) {
+        setErrorMsg('Unable to connect to the authentication server. Please check your internet connection and try again.');
+      } else {
+        setErrorMsg(message);
+      }
     } finally {
       setLoading(false);
     }
@@ -101,6 +137,40 @@ export default function Auth() {
           </p>
         </div>
 
+        {/* ERROR MESSAGE */}
+        {errorMsg && (
+          <div style={{ 
+            padding: '1rem 1.25rem', 
+            background: 'rgba(239, 68, 68, 0.08)', 
+            border: '1px solid rgba(239, 68, 68, 0.25)', 
+            borderRadius: '0.75rem', 
+            marginBottom: '1.5rem',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.75rem'
+          }}>
+            <AlertCircle size={18} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
+            <span style={{ color: '#fca5a5', fontSize: '0.875rem', lineHeight: '1.5' }}>{errorMsg}</span>
+          </div>
+        )}
+
+        {/* SUCCESS MESSAGE */}
+        {successMsg && (
+          <div style={{ 
+            padding: '1rem 1.25rem', 
+            background: 'rgba(16, 185, 129, 0.08)', 
+            border: '1px solid rgba(16, 185, 129, 0.25)', 
+            borderRadius: '0.75rem', 
+            marginBottom: '1.5rem',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.75rem'
+          }}>
+            <ShieldCheck size={18} style={{ color: '#10b981', flexShrink: 0, marginTop: '2px' }} />
+            <span style={{ color: '#6ee7b7', fontSize: '0.875rem', lineHeight: '1.5' }}>{successMsg}</span>
+          </div>
+        )}
+
         {isRegister && !signupsEnabled ? (
           <div style={{ 
             padding: '2rem', 
@@ -116,7 +186,7 @@ export default function Auth() {
               Please contact the organization for invitation access.
             </p>
             <button 
-              onClick={() => setIsRegister(false)}
+              onClick={() => { setIsRegister(false); setErrorMsg(''); setSuccessMsg(''); }}
               style={{ 
                 marginTop: '1.5rem', 
                 background: 'none', 
@@ -184,6 +254,7 @@ export default function Auth() {
                   onChange={(e) => setPassword(e.target.value)}
                   style={{ paddingLeft: '3.5rem', background: 'rgba(255,255,255,0.03)', height: '3.5rem', border: '1px solid rgba(255,255,255,0.1)' }}
                   required
+                  minLength={6}
                 />
               </div>
             </div>
@@ -198,13 +269,22 @@ export default function Auth() {
                 fontSize: '1rem', 
                 fontWeight: 800, 
                 letterSpacing: '0.1rem',
-                background: 'linear-gradient(135deg, #d4af37 0%, #f59e0b 100%)',
+                background: loading ? 'rgba(212, 175, 55, 0.5)' : 'linear-gradient(135deg, #d4af37 0%, #f59e0b 100%)',
                 color: '#000',
                 border: 'none',
-                boxShadow: '0 10px 20px -5px rgba(212, 175, 55, 0.3)'
+                boxShadow: '0 10px 20px -5px rgba(212, 175, 55, 0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.75rem'
               }}
             >
-              {loading ? 'Processing Cryptography...' : isRegister ? 'INITIALIZE ACCOUNT' : 'SECURE LOG IN'}
+              {loading ? (
+                <>
+                  <Loader2 size={20} className="spin-icon" />
+                  Processing...
+                </>
+              ) : isRegister ? 'INITIALIZE ACCOUNT' : 'SECURE LOG IN'}
             </button>
           </form>
         )}
@@ -215,7 +295,7 @@ export default function Auth() {
           </span>
           <button 
             type="button"
-            onClick={() => setIsRegister(!isRegister)}
+            onClick={() => { setIsRegister(!isRegister); setErrorMsg(''); setSuccessMsg(''); }}
             style={{ 
               background: 'none', 
               border: 'none', 
@@ -235,6 +315,16 @@ export default function Auth() {
           <span>AES-256 ENCRYPTED DISTRIBUTION HUB</span>
         </div>
       </div>
+
+      <style>{`
+        .spin-icon {
+          animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 }
