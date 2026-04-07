@@ -1,8 +1,17 @@
 import qrcode
+import base64
+import io
+import uuid
+import os
+import threading
+from flask import Flask, jsonify, request, send_file
+from flask_cors import CORS
+from dotenv import load_dotenv
 from supabase import createClient, Client
 from functools import wraps
 from jose import jwt
-import os
+from PIL import Image, ImageDraw, ImageFont
+from werkzeug.utils import secure_filename
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 

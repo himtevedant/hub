@@ -7,17 +7,10 @@ import { createClient } from '@supabase/supabase-js';
  * We also provide a fallback to import.meta.env for local development.
  */
 
-// 1. Check for Runtime Injected Value (from Docker)
-let supabaseUrl = 'PLACEHOLDER_SUPABASE_URL';
-let supabaseAnonKey = 'PLACEHOLDER_SUPABASE_ANON_KEY';
-
+// 1. Detect Production Runtime Configuration (from Docker)
 // 2. Fallback to Build-time variables (for local npm run dev)
-if (supabaseUrl === 'PLACEHOLDER_SUPABASE_URL' || !supabaseUrl) {
-  supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-}
-if (supabaseAnonKey === 'PLACEHOLDER_SUPABASE_ANON_KEY' || !supabaseAnonKey) {
-  supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-}
+const supabaseUrl = window?._env_?.VITE_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = window?._env_?.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 // 3. Validation
 if (!supabaseUrl || !supabaseAnonKey) {
