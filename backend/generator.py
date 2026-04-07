@@ -12,7 +12,7 @@ import time
 import zipfile
 import shutil
 import io
-from supabase import createClient, Client
+from supabase import create_client, Client
 from dotenv import load_dotenv
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
@@ -24,7 +24,7 @@ SUPABASE_KEY = os.environ.get("SUPABASE_KEY") or os.environ.get("VITE_SUPABASE_A
 if not SUPABASE_URL or not SUPABASE_KEY:
     raise ValueError("CRITICAL: Missing Supabase credentials (SUPABASE_URL/KEY or VITE_ versions). Check .env file.")
 
-supabase: Client = createClient(SUPABASE_URL, SUPABASE_KEY)
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 def get_next_smtp(user_id, sender_mode, selected_smtp):
     if sender_mode == 'manual' and selected_smtp:

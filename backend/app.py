@@ -7,7 +7,7 @@ import threading
 from flask import Flask, jsonify, request, send_file
 from flask_cors import CORS
 from dotenv import load_dotenv
-from supabase import createClient, Client
+from supabase import create_client, Client
 from functools import wraps
 from jose import jwt
 from PIL import Image, ImageDraw, ImageFont
@@ -22,7 +22,7 @@ SUPABASE_KEY = os.environ.get("SUPABASE_KEY") or os.environ.get("VITE_SUPABASE_A
 if not SUPABASE_URL or not SUPABASE_KEY:
     print("CRITICAL WARNING: Missing Supabase environment variables! Backend will fail.")
 
-supabase: Client = createClient(SUPABASE_URL, SUPABASE_KEY)
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 app = Flask(__name__)
 CORS(app)

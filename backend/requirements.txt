@@ -4,6 +4,6 @@ Pillow
 pandas
 qrcode
 waitress
-supabase
+supabase>=2.4.0
 python-jose[cryptography]
 python-dotenv
