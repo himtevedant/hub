@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Award, Zap, Shield, Globe, ArrowRight, Github, Cpu, Mail, Layers } from 'lucide-react';
+import { Award, Zap, Shield, Globe, ArrowRight, Github, Cpu, Mail, Layers, Database } from 'lucide-react';
 
 const Home = () => {
   const navigate = useNavigate();
