@@ -12,10 +12,10 @@ services:
     restart: always
 
   frontend:
-    image: ${DOCKER_USERNAME}/himte-hub-frontend:latest
+    image: vedanthimte/himte-hub-frontend:latest
     container_name: himte-hub-frontend
     ports:
-      - "80:80"
+      - "8080:80"
     depends_on:
       - backend
     env_file:
