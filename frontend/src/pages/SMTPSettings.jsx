@@ -201,7 +201,7 @@ export default function SMTPSettings({ session }) {
                       <tr key={acc.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', transition: 'all 0.2s ease' }}>
                         <td style={{ padding: '1.25rem 0' }}>
                           <div style={{ fontWeight: 600, color: 'white' }}>{acc.email}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Node ID: {acc.id.slice(0,8)}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Node ID: {String(acc.id).slice(0,8)}</div>
                         </td>
                         <td>
                           <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{acc.smtp_server || 'smtp.zoho.in'}:{acc.smtp_port || 587}</div>
