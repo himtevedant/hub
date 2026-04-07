@@ -81,7 +81,7 @@ export default function Promotions({ session }) {
         </div>
       </header>
 
-      <div className="grid-portal" style={{ display: 'grid', gridTemplateColumns: 'minmax(350px, 1fr) 2fr', gap: '2rem' }}>
+      <div className="grid-portal">
         
         {/* ASSET INGESTION */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -149,7 +149,7 @@ export default function Promotions({ session }) {
               <h3 className="section-title-premium" style={{ margin: 0 }}><Layers size={18} /> 4. Deployment Logic</h3>
               <p className="section-desc" style={{ maxWidth: '600px' }}>Select your orchestration mode. Smart Balancing will automatically rotate across all verified SMTP nodes to maximize delivery rates.</p>
            </div>
-           <div style={{ width: '400px' }}>
+           <div className="deployment-logic-controls">
               <div className="grid-2-mini" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div className="form-group-premium">
                   <label className="label-caps">Rotation Mode</label>

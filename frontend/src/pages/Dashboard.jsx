@@ -183,7 +183,7 @@ export default function Dashboard({ session }) {
         formData.append('email_subject', emailSubject);
         formData.append('email_body', emailBody);
         formData.append('sender_mode', senderMode);
-        if (senderMode === 'manual') formData.append('smtp_id', selectedSmtp);
+        if (senderMode === 'manual') formData.append('selected_smtp', selectedSmtp);
         
         const processRes = await axios.post('/api/process', formData, {
           headers: { 
@@ -197,7 +197,7 @@ export default function Dashboard({ session }) {
         formData.append('email_subject', emailSubject);
         formData.append('email_body', emailBody);
         formData.append('sender_mode', senderMode);
-        if (senderMode === 'manual') formData.append('smtp_id', selectedSmtp);
+        if (senderMode === 'manual') formData.append('selected_smtp', selectedSmtp);
 
         const processRes = await axios.post('/api/process_zip', formData, {
           headers: { 
@@ -255,10 +255,10 @@ export default function Dashboard({ session }) {
   };
 
   return (
-    <div className="dashboard-portal animate-fade-in" style={{ display: 'flex', minHeight: 'calc(100vh - 80px)', gap: '2rem', padding: '1rem' }}>
+    <div className="dashboard-portal animate-fade-in">
       
       {/* LEFT: ORCHESTRATION SIDEBAR */}
-      <div className="orchestration-sidebar" style={{ flex: '0 0 400px', display: 'flex', flexDirection: 'column', gap: '1.5rem', overflowY: 'auto', paddingRight: '0.5rem' }}>
+      <div className="orchestration-sidebar">
         
         {/* PHASE 1: INGESTION */}
         <section className="portal-section">
@@ -398,7 +398,7 @@ export default function Dashboard({ session }) {
       </div>
 
       {/* RIGHT: SYNTHESIS CANVAS */}
-      <div className="synthesis-canvas" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div className="synthesis-canvas">
         
         {processingMode === 'auto' && templatePreviewUrl ? (
           <>

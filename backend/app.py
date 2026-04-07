@@ -12,6 +12,7 @@ from functools import wraps
 from jose import jwt
 from PIL import Image, ImageDraw, ImageFont
 from werkzeug.utils import secure_filename
+from generator import process_certificates, process_direct_send, process_promotions
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 
@@ -85,6 +86,11 @@ def manage_smtp():
                 "smtp_port": data.get('port', 587),
                 "daily_limit": data.get('daily_limit', 50)
             }).execute()
+            
+            # Catch Supabase errors that don't raise exceptions (older patterns)
+            if hasattr(res, 'error') and res.error:
+                 return jsonify({'error': str(res.error)}), 400
+                 
             return jsonify({"message": "Account added", "data": res.data})
         except Exception as e:
             return jsonify({'error': str(e)}), 400

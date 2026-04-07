@@ -81,7 +81,7 @@ export default function SMTPSettings({ session }) {
         </div>
       </header>
 
-      <div className="grid-portal" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '2rem' }}>
+      <div className="grid-portal">
         
         {/* PROVISION NEW NODE */}
         <div className="portal-panel" style={{ background: 'rgba(255,255,255,0.02)', padding: '2rem', borderRadius: '1.5rem', border: '1px solid var(--border)' }}>

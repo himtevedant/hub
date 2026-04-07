@@ -23,6 +23,7 @@ const ProtectedRoute = ({ children, session }) => {
 function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -53,14 +54,18 @@ function App() {
 
   return (
     <Router>
-      <div className="app-container" style={{ display: 'flex', minHeight: '100vh', background: '#0a0a0c' }}>
+      <div className="app-container" style={{ background: '#0a0a0c' }}>
         
+        {/* MOBILE OVERLAY */}
+        <div className={`overlay ${isMenuOpen ? 'active' : ''}`} onClick={() => setIsMenuOpen(false)}></div>
+
+        {/* MOBILE NAV TOGGLE */}
+        <button className="mobile-nav-toggle" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+          {isMenuOpen ? <LogOut size={24} /> : <Layers size={24} />}
+        </button>
+
         {/* PREMIUM COMMAND SIDEBAR */}
-        <aside className="sidebar-command" style={{ 
-          width: '280px', flexShrink: 0, borderRight: '1px solid var(--border)', 
-          display: 'flex', flexDirection: 'column', background: 'rgba(255,255,255,0.01)',
-          backdropFilter: 'blur(20px)', position: 'sticky', top: 0, height: '100vh'
-        }}>
+        <aside className={`sidebar-command ${isMenuOpen ? 'open' : ''}`}>
           
           {/* BRANDING */}
           <div className="brand-terminal" style={{ padding: '2.5rem 2rem', borderBottom: '1px solid var(--border)' }}>
@@ -74,13 +79,13 @@ function App() {
           <nav className="nav-command-list" style={{ flex: 1, padding: '2rem 1.25rem', overflowY: 'auto' }}>
             
             <div className="nav-group-label" style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '1rem', paddingLeft: '0.75rem' }}>Public Intelligence</div>
-            <NavLink to="/" className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
+            <NavLink to="/" onClick={() => setIsMenuOpen(false)} className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
               <HomeIcon size={18} /> Home Console
             </NavLink>
-            <NavLink to="/docs" className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
+            <NavLink to="/docs" onClick={() => setIsMenuOpen(false)} className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
               <BookOpen size={18} /> Documentation
             </NavLink>
-            <NavLink to="/guide" className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
+            <NavLink to="/guide" onClick={() => setIsMenuOpen(false)} className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
               <HelpCircle size={18} /> Beginner Guide
             </NavLink>
 
@@ -89,16 +94,16 @@ function App() {
                 <div style={{ margin: '2rem 0 1.5rem', borderTop: '1px solid rgba(255,255,255,0.05)', position: 'relative' }}></div>
                 <div className="nav-group-label" style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '1rem', paddingLeft: '0.75rem' }}>Infrastructure</div>
                 
-                <NavLink to="/dashboard" className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
+                <NavLink to="/dashboard" onClick={() => setIsMenuOpen(false)} className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
                   <LayoutDashboard size={18} /> Assets Hub
                 </NavLink>
-                <NavLink to="/smtp" className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
+                <NavLink to="/smtp" onClick={() => setIsMenuOpen(false)} className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
                   <Zap size={18} /> SMTP Monitor
                 </NavLink>
-                <NavLink to="/promote" className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
+                <NavLink to="/promote" onClick={() => setIsMenuOpen(false)} className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
                   <Send size={18} /> Orchestrator
                 </NavLink>
-                <NavLink to="/status" className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
+                <NavLink to="/status" onClick={() => setIsMenuOpen(false)} className={({ isActive }) => `nav-link-premium ${isActive ? 'active' : ''}`}>
                   <Activity size={18} /> Mission Pulse
                 </NavLink>
               </>
@@ -129,7 +134,7 @@ function App() {
                 <LogOut size={18} /> Sign Out
               </button>
             ) : (
-              <NavLink to="/auth" className="btn-login-premium" style={{ 
+              <NavLink to="/auth" onClick={() => setIsMenuOpen(false)} className="btn-login-premium" style={{ 
                 width: '100%', padding: '0.875rem', borderRadius: '0.75rem', 
                 background: 'linear-gradient(135deg, var(--accent-secondary), var(--accent-primary))',
                 color: 'white', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem',
@@ -142,7 +147,7 @@ function App() {
         </aside>
 
         {/* MAIN CONTENT CANVAS */}
-        <main className="main-viewport" style={{ flex: 1, padding: '2.5rem', overflowY: 'auto' }}>
+        <main className="main-viewport">
           <Routes>
             {/* PUBLIC ROUTES */}
             <Route path="/" element={<Home session={session} />} />
