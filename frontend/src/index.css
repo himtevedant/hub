@@ -457,6 +457,175 @@ h1, h2, h3, h4, h5, h6 {
   color: white;
 }
 
+/* Premium File Upload Foundation */
+.file-drop-area-mini, .file-drop-area-premium {
+  position: relative !important;
+  overflow: hidden;
+  cursor: pointer;
+  width: 100%;
+  transition: all 0.3s ease;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.02);
+  border: 2px dashed var(--border);
+  border-radius: 1rem;
+}
+
+.file-drop-area-mini:hover, .file-drop-area-premium:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--accent-secondary);
+}
+
+.file-drop-area-mini input[type="file"], .file-drop-area-premium input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 10;
+}
+
+/* Responsive Grid & Dash Portal */
+.grid-portal {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 2rem;
+}
+
+.dashboard-portal {
+  display: flex;
+  gap: 2rem;
+  padding: 1rem;
+  min-height: calc(100vh - 80px);
+}
+
+.orchestration-sidebar {
+  flex: 0 0 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.synthesis-canvas {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-portal {
+    flex-direction: column !important;
+  }
+
+  .sidebar-command {
+    position: fixed !important;
+    left: -280px;
+    z-index: 1000;
+  }
+  
+  .sidebar-command.open {
+    transform: translateX(280px);
+  }
+
+  .orchestration-sidebar {
+    flex: none !important;
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .main-viewport {
+    padding: 1rem !important;
+  }
+
+  .hero-title {
+    font-size: 2.5rem !important;
+    line-height: 1.2 !important;
+  }
+  
+  .hero-section {
+    padding: 3rem 1rem !important;
+  }
+  
+  .feature-grid {
+    grid-template-columns: 1fr !important;
+    padding: 2rem 1rem !important;
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+  
+  .page-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 1rem !important;
+  }
+
+  .page-header form {
+    width: 100% !important;
+  }
+  
+  .portal-panel {
+    padding: 1.5rem !important;
+  }
+
+  .guide-step {
+    grid-template-columns: 1fr !important;
+    gap: 1.5rem !important;
+  }
+
+  .docs-layout {
+    flex-direction: column !important;
+    gap: 2rem !important;
+  }
+
+  .docs-nav {
+    width: 100% !important;
+    position: static !important;
+  }
+
+  .docs-title {
+    font-size: 2.5rem !important;
+  }
+}
+
+/* Docs Layout Foundation */
+.docs-layout {
+  display: flex;
+  gap: 4rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-top: 2rem;
+}
+
+.docs-nav {
+  width: 250px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 2rem;
+  height: fit-content;
+}
+
+.docs-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.docs-title {
+  font-size: 3.5rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 1.5rem;
+  color: white;
+}
+
 /* Base Layout Classes */
 .sidebar-command {
   width: 280px;

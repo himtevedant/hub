@@ -8,22 +8,22 @@ const Home = () => {
   return (
     <div className="home-container animate-fade-in">
       {/* HERO SECTION: High-Impact Authority */}
-      <section className="hero-section" style={{ padding: '6rem 2rem', textAlign: 'center' }}>
+      <section className="hero-section">
         <div className="badge animate-bounce-subtle" style={{ margin: '0 auto 2rem', background: 'rgba(14, 165, 233, 0.1)', color: 'var(--accent-secondary)', padding: '0.5rem 1.25rem', borderRadius: '2rem', fontSize: '0.875rem', fontWeight: 600, border: '1px solid rgba(14, 165, 233, 0.2)', width: 'fit-content' }}>
           PRODUCTION READY | V2.1.0
         </div>
-        <h1 className="hero-title" style={{ fontSize: '4.5rem', lineHeight: '1.1', marginBottom: '1.5rem', letterSpacing: '-0.02em' }}>
+        <h1 className="hero-title">
           Enterprise-Grade <br />
           <span style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
             Asset Orchestration
           </span>
         </h1>
-        <p className="hero-subtitle" style={{ fontSize: '1.25rem', color: 'var(--text-muted)', maxWidth: '800px', margin: '0 auto 3rem', lineHeight: '1.6' }}>
+        <p className="hero-subtitle">
           Himte Hub is the definitive high-throughput engine for generating and distributing verifiable 
           digital assets. Engineered by **Vedant Himte** for organizations that demand precision, 
           security, and absolute scale.
         </p>
-        <div style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', alignItems: 'center' }}>
+        <div className="action-row" style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' }}>
           <button className="btn btn-primary" onClick={() => navigate('/dashboard')} style={{ padding: '1rem 2rem', fontSize: '1rem' }}>
             Enter Orchestrator <ArrowRight size={20} />
           </button>
@@ -34,7 +34,7 @@ const Home = () => {
       </section>
 
       {/* CORE CAPABILITIES: Technical Focus */}
-      <div className="feature-grid" style={{ padding: '4rem 2rem', gap: '2.5rem' }}>
+      <div className="feature-grid">
         <div className="feature-card" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', padding: '3rem' }}>
           <div className="feature-icon" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', marginBottom: '2rem' }}><Layers size={28} /></div>
           <h3 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Mass Media Synthesis</h3>

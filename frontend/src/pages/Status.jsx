@@ -99,14 +99,14 @@ export default function Status({ session }) {
   return (
     <div className="animate-fade-in portal-container" style={{ padding: '1rem', maxWidth: '1400px', margin: '0 auto' }}>
       
-      <header className="page-header" style={{ marginBottom: '2.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+      <header className="page-header" style={{ marginBottom: '2.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
         <div className="icon-badge-large"><Activity size={28} /></div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: '280px' }}>
           <h1 className="page-title" style={{ margin: 0, fontSize: '2rem', fontWeight: 800 }}>Mission Pulse Monitor</h1>
           <p className="page-subtitle" style={{ margin: 0, color: 'var(--text-muted)' }}>Track deployment, synthesis progress, and infrastructure health in real-time.</p>
         </div>
         
-        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '0.5rem', position: 'relative', width: '350px' }}>
+        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '0.5rem', position: 'relative', width: '100%', maxWidth: '350px' }}>
           <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
           <input 
             type="text" 
@@ -135,7 +135,7 @@ export default function Status({ session }) {
               </div>
             </div>
             
-            <div className="metrics-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.5rem', marginBottom: '3rem' }}>
+            <div className="metrics-grid">
               <div className="metric-card">
                 <span className="metric-label">Identified Targets</span>
                 <span className="metric-value">{task.total_records}</span>

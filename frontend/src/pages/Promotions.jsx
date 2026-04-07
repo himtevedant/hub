@@ -90,7 +90,7 @@ export default function Promotions({ session }) {
             <h3 className="section-title-premium"><Database size={18} /> 1. Target Intelligence</h3>
             <p className="section-desc">Provide your recipient list in CSV format (Required headers: name, email).</p>
             <div className="file-drop-area-premium">
-              <input type="file" accept=".csv" className="hidden-input" onChange={(e) => setCsvFile(e.target.files[0])} />
+              <input type="file" accept=".csv" onChange={(e) => setCsvFile(e.target.files[0])} />
               <UploadCloud size={32} className="text-muted-icon" />
               <div className="file-status">
                 {csvFile ? <span className="text-success-premium">{csvFile.name} Verified</span> : "Upload Target CSV"}
@@ -102,7 +102,7 @@ export default function Promotions({ session }) {
             <h3 className="section-title-premium"><ImageIcon size={18} /> 2. Visual Payload</h3>
             <p className="section-desc">Attach an event poster or promotional visual for high-impact engagement.</p>
             <div className="file-drop-area-premium">
-              <input type="file" accept="image/*" className="hidden-input" onChange={(e) => setPosterFile(e.target.files[0])} />
+              <input type="file" accept="image/*" onChange={(e) => setPosterFile(e.target.files[0])} />
               <ImageIcon size={32} className="text-muted-icon" />
               <div className="file-status">
                 {posterFile ? <span className="text-success-premium">{posterFile.name} Verified</span> : "Upload Media Asset (Optional)"}

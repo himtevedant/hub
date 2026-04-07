@@ -13,7 +13,7 @@ const Guide = () => {
       <section className="guide-steps" style={{ display: 'grid', gap: '6rem' }}>
         
         {/* PHASE 1: PREPARATION */}
-        <div style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: '3rem' }}>
+        <div className="guide-step" style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: '3rem' }}>
           <div className="step-number" style={{ height: '100px', width: '100px', background: 'rgba(255,255,255,0.03)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: 800, color: 'var(--accent-secondary)', border: '1px solid var(--border)' }}>01</div>
           <div>
             <h3 style={{ fontSize: '1.875rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -35,7 +35,7 @@ const Guide = () => {
         </div>
 
         {/* PHASE 2: SMTP CONFIGURATION */}
-        <div style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: '3rem' }}>
+        <div className="guide-step" style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: '3rem' }}>
           <div className="step-number" style={{ height: '100px', width: '100px', background: 'rgba(255,255,255,0.03)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: 800, color: 'var(--accent-secondary)', border: '1px solid var(--border)' }}>02</div>
           <div>
             <h3 style={{ fontSize: '1.875rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -56,7 +56,7 @@ const Guide = () => {
         </div>
 
         {/* PHASE 3: DATA MAPPING */}
-        <div style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: '3rem' }}>
+        <div className="guide-step" style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: '3rem' }}>
           <div className="step-number" style={{ height: '100px', width: '100px', background: 'rgba(255,255,255,0.03)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: 800, color: 'var(--accent-secondary)', border: '1px solid var(--border)' }}>03</div>
           <div>
             <h3 style={{ fontSize: '1.875rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -77,7 +77,7 @@ const Guide = () => {
         </div>
 
         {/* PHASE 4: EXECUTION */}
-        <div style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: '3rem' }}>
+        <div className="guide-step" style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: '3rem' }}>
           <div className="step-number" style={{ height: '100px', width: '100px', background: 'rgba(255,255,255,0.03)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: 800, color: 'var(--accent-secondary)', border: '1px solid var(--border)' }}>04</div>
           <div>
             <h3 style={{ fontSize: '1.875rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>

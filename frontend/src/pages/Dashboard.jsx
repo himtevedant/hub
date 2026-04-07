@@ -193,6 +193,7 @@ export default function Dashboard({ session }) {
         });
         taskId = processRes.data.task_id;
       } else {
+        formData.append('csv', csvFile);
         formData.append('zip', zipFile);
         formData.append('email_subject', emailSubject);
         formData.append('email_body', emailBody);
@@ -270,20 +271,11 @@ export default function Dashboard({ session }) {
             </div>
           </div>
 
-          <div className="file-drop-area-mini" style={{ 
-            border: '2px dashed var(--border)', 
-            borderRadius: '1rem', 
-            padding: '1.5rem', 
-            textAlign: 'center',
-            position: 'relative',
-            background: 'rgba(255,255,255,0.02)',
-            transition: 'all 0.3s ease'
-          }}>
+          <div className="file-drop-area-mini">
             <input 
               type="file" 
               accept=".csv" 
               onChange={(e) => setCsvFile(e.target.files[0])}
-              style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
             />
             {csvFile ? (
               <div style={{ color: 'var(--accent-secondary)', fontWeight: 600, fontSize: '0.9rem' }}>
@@ -291,7 +283,7 @@ export default function Dashboard({ session }) {
                 {csvFile.name} Verified
               </div>
             ) : (
-              <div>
+              <div style={{ pointerEvents: 'none' }}>
                 <UploadCloud size={24} style={{ color: 'var(--text-muted)', marginBottom: '0.5rem' }} />
                 <div style={{ fontSize: '0.85rem', fontWeight: 500 }}>Drop CSV Source File</div>
                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Headers: name, email, course...</div>
@@ -333,7 +325,7 @@ export default function Dashboard({ session }) {
               
               {!selectedPresetId && (
                 <div className="file-drop-area-mini" style={{ marginTop: '0.75rem' }}>
-                   <input type="file" accept="image/*" onChange={handleTemplateUpload} style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
+                   <input type="file" accept="image/*" onChange={handleTemplateUpload} />
                    <ImageIcon size={18} style={{ marginBottom: '0.25rem' }} />
                    <span style={{ fontSize: '0.75rem' }}>{templateFile ? templateFile.name : 'Upload Blank Base'}</span>
                 </div>
@@ -341,7 +333,7 @@ export default function Dashboard({ session }) {
             </div>
           ) : (
             <div className="file-drop-area-mini">
-               <input type="file" accept=".zip" onChange={(e) => setZipFile(e.target.files[0])} style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
+               <input type="file" accept=".zip" onChange={(e) => setZipFile(e.target.files[0])} />
                <FileArchive size={24} />
                <span style={{ fontSize: '0.75rem' }}>{zipFile ? zipFile.name : 'Drop Asset ZIP'}</span>
             </div>

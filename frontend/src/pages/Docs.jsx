@@ -5,7 +5,7 @@ const Docs = () => {
   return (
     <div className="docs-layout animate-fade-in">
       {/* SIDEBAR NAVIGATION */}
-      <aside className="docs-nav" style={{ position: 'sticky', top: '2rem', height: 'fit-content' }}>
+      <aside className="docs-nav">
         <h4 className="docs-nav-title" style={{ color: 'var(--text-main)', letterSpacing: '0.05rem', marginBottom: '1.5rem' }}>SYSTEM MANUAL</h4>
         <nav className="nav-menu">
           <a href="#architecture" className="nav-link active"><Server size={18} /> Core Architecture</a>
@@ -18,10 +18,10 @@ const Docs = () => {
       </aside>
 
       {/* MAIN DOCUMENTATION CONTENT */}
-      <main className="docs-content" style={{ paddingBottom: '8rem' }}>
-        <header style={{ marginBottom: '5rem' }}>
+      <main className="docs-content">
+        <header style={{ marginBottom: '3rem' }}>
           <div style={{ color: 'var(--accent-secondary)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '1rem', letterSpacing: '0.1rem' }}>TECHNICAL DOCUMENTATION</div>
-          <h1 className="page-title" style={{ fontSize: '3.5rem', marginBottom: '1rem' }}>Engineering Specification</h1>
+          <h1 className="docs-title">Engineering Specification</h1>
           <p className="page-subtitle" style={{ fontSize: '1.125rem' }}>The definitive guide to the architecture, deployment, and operation of the Himte Hub platform.</p>
         </header>
 

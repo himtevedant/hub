@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Mail, Activity, Layers, Send, LogOut, LogIn, Home as HomeIcon, BookOpen, HelpCircle, ShieldCheck, Zap } from 'lucide-react';
+import { LayoutDashboard, Mail, Activity, Layers, Send, LogOut, LogIn, Home as HomeIcon, BookOpen, HelpCircle, ShieldCheck, Zap, Menu, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import Dashboard from './pages/Dashboard';
 import SMTPSettings from './pages/SMTPSettings';
@@ -61,7 +61,7 @@ function App() {
 
         {/* MOBILE NAV TOGGLE */}
         <button className="mobile-nav-toggle" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-          {isMenuOpen ? <LogOut size={24} /> : <Layers size={24} />}
+          {isMenuOpen ? <X size={24} /> : <Layers size={24} />}
         </button>
 
         {/* PREMIUM COMMAND SIDEBAR */}
