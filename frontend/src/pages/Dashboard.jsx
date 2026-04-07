@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { UploadCloud, File, Image as ImageIcon, Send, Settings, MousePointer2, FileArchive } from 'lucide-react';
+import { UploadCloud, File, Image as ImageIcon, Send, Settings, MousePointer2, FileArchive, Layers, Zap, Target, ShieldCheck, ChevronRight, Save } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
@@ -32,7 +32,7 @@ export default function Dashboard({ session }) {
     course: { x: 50, y: 50, size: 40, color: '#000000', label: "Event Body/Course" },
     date: { x: 50, y: 60, size: 40, color: '#000000', label: "Date" },
     verify_id: { x: 50, y: 70, size: 30, color: '#000000', label: "Verify ID" },
-    qr: { x: 80, y: 80, size: 4, label: "QR Code Box Size" } // Box size roughly translates to multiplier in qrcode lib
+    qr: { x: 80, y: 80, size: 4, label: "QR Code Box Size" } 
   });
   const [activeField, setActiveField] = useState('name');
 
@@ -120,8 +120,7 @@ export default function Dashboard({ session }) {
     
     const preset = savedTemplates.find(x => x.id == val);
     if (preset) {
-      setTemplateFile(null); // Clear manual file flag
-      // Extract basename from path safely
+      setTemplateFile(null); 
       const basename = preset.template_path.split(/[\\/]/).pop();
       setTemplatePreviewUrl(`/api/public/uploads/${basename}`);
       
@@ -166,9 +165,9 @@ export default function Dashboard({ session }) {
     }
     
     setIsProcessing(true);
+    let taskId = null;
     
     try {
-      // 1. Upload files
       const formData = new FormData();
       formData.append('csv', csvFile);
       if (processingMode === 'auto') {
@@ -181,6 +180,10 @@ export default function Dashboard({ session }) {
           formData.append('template_path', finalTemplatePath);
         }
         formData.append('template_config', JSON.stringify(config));
+        formData.append('email_subject', emailSubject);
+        formData.append('email_body', emailBody);
+        formData.append('sender_mode', senderMode);
+        if (senderMode === 'manual') formData.append('smtp_id', selectedSmtp);
         
         const processRes = await axios.post('/api/process', formData, {
           headers: { 
@@ -191,6 +194,11 @@ export default function Dashboard({ session }) {
         taskId = processRes.data.task_id;
       } else {
         formData.append('zip', zipFile);
+        formData.append('email_subject', emailSubject);
+        formData.append('email_body', emailBody);
+        formData.append('sender_mode', senderMode);
+        if (senderMode === 'manual') formData.append('smtp_id', selectedSmtp);
+
         const processRes = await axios.post('/api/process_zip', formData, {
           headers: { 
             'Content-Type': 'multipart/form-data',
@@ -247,384 +255,393 @@ export default function Dashboard({ session }) {
   };
 
   return (
-    <div className="animate-fade-in">
-      <header className="page-header">
-        <h1 className="page-title">Generator Hub</h1>
-        <p className="page-subtitle">Personalize and distribute mass media assets with Ease.</p>
-      </header>
+    <div className="dashboard-portal animate-fade-in" style={{ display: 'flex', minHeight: 'calc(100vh - 80px)', gap: '2rem', padding: '1rem' }}>
+      
+      {/* LEFT: ORCHESTRATION SIDEBAR */}
+      <div className="orchestration-sidebar" style={{ flex: '0 0 400px', display: 'flex', flexDirection: 'column', gap: '1.5rem', overflowY: 'auto', paddingRight: '0.5rem' }}>
+        
+        {/* PHASE 1: INGESTION */}
+        <section className="portal-section">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            <div className="icon-badge"><File size={18} /></div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>1. Data Ingestion</h3>
+              <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Upload CSV Source</p>
+            </div>
+          </div>
 
-      <div className="grid-2" style={{ marginBottom: '1.5rem' }}>
-        <div className="card">
-          <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <File size={20} className="text-accent-secondary" />
-            1. Data Source (CSV)
-          </h3>
-          <div className="file-drop-area" style={{ padding: '2rem 1rem' }}>
+          <div className="file-drop-area-mini" style={{ 
+            border: '2px dashed var(--border)', 
+            borderRadius: '1rem', 
+            padding: '1.5rem', 
+            textAlign: 'center',
+            position: 'relative',
+            background: 'rgba(255,255,255,0.02)',
+            transition: 'all 0.3s ease'
+          }}>
             <input 
               type="file" 
               accept=".csv" 
-              className="file-input" 
               onChange={(e) => setCsvFile(e.target.files[0])}
+              style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
             />
-            <UploadCloud size={40} style={{ color: 'var(--text-muted)', marginBottom: '1rem' }} />
             {csvFile ? (
-              <div style={{ color: 'var(--success)', fontWeight: '500' }}>{csvFile.name} Selected</div>
+              <div style={{ color: 'var(--accent-secondary)', fontWeight: 600, fontSize: '0.9rem' }}>
+                <ShieldCheck size={24} style={{ margin: '0 auto 0.5rem' }} />
+                {csvFile.name} Verified
+              </div>
             ) : (
               <div>
-                <div style={{ fontWeight: '500', marginBottom: '0.5rem' }}>Upload CSV</div>
-                <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Req Headers: Name, Email, Course, Date</div>
+                <UploadCloud size={24} style={{ color: 'var(--text-muted)', marginBottom: '0.5rem' }} />
+                <div style={{ fontSize: '0.85rem', fontWeight: 500 }}>Drop CSV Source File</div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Headers: name, email, course...</div>
               </div>
             )}
           </div>
-        </div>
+        </section>
 
-        {processingMode === 'auto' ? (
-          <div className="card">
-            <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <ImageIcon size={20} className="text-accent-secondary" />
-              2. Multi-Asset Generation
-            </h3>
-            
-            <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-              <label className="form-label" style={{ fontWeight: '500' }}>Use a Saved Preset:</label>
-              <select 
-                className="form-control" 
-                value={selectedPresetId} 
-                onChange={handleSelectPreset}
-                style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border)' }}
-              >
-                <option value="">-- Upload a New Blank Template --</option>
-                {savedTemplates.map(t => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-            </div>
-            
-            {!selectedPresetId && (
-              <div className="file-drop-area" style={{ padding: '2rem 1rem' }}>
-                <input 
-                  type="file" 
-                  accept="image/png, image/jpeg" 
-                  className="file-input" 
-                  onChange={handleTemplateUpload}
-                />
-                <UploadCloud size={40} style={{ color: 'var(--text-muted)', marginBottom: '1rem' }} />
-                {templateFile ? (
-                  <p style={{ color: templateFile ? 'var(--success)' : 'var(--text-muted)', fontWeight: 500 }}>
-                  {templateFile ? templateFile.name : 'Select Media Template (PNG/JPG)'}
-                </p>) : (
-                  <div>
-                    <div style={{ fontWeight: '500', marginBottom: '0.5rem' }}>Upload Blank PNG/JPG</div>
-                    <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>From Canva</div>
-                  </div>
-                )}
-              </div>
-            )}
+        {/* PHASE 2: MODE & ASSETS */}
+        <section className="portal-section">
+          <div className="glass-toggle" style={{ display: 'flex', background: 'rgba(255,255,255,0.05)', borderRadius: '0.75rem', padding: '0.25rem', marginBottom: '1.25rem' }}>
+            <button 
+              onClick={() => setProcessingMode('auto')}
+              style={{ 
+                flex: 1, padding: '0.6rem', border: 'none', borderRadius: '0.5rem', fontSize: '0.8rem', fontWeight: 600,
+                background: processingMode === 'auto' ? 'var(--accent-primary)' : 'transparent',
+                color: processingMode === 'auto' ? 'white' : 'var(--text-muted)',
+                transition: 'all 0.3s ease'
+              }}
+            >Auto Synthesis</button>
+            <button 
+              onClick={() => setProcessingMode('direct')}
+              style={{ 
+                flex: 1, padding: '0.6rem', border: 'none', borderRadius: '0.5rem', fontSize: '0.8rem', fontWeight: 600,
+                background: processingMode === 'direct' ? 'var(--accent-primary)' : 'transparent',
+                color: processingMode === 'direct' ? 'white' : 'var(--text-muted)',
+                transition: 'all 0.3s ease'
+              }}
+            >Direct Inject</button>
           </div>
-        ) : (
-          <div className="card">
-            <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <FileArchive size={20} className="text-accent-secondary" />
-              2. Certificates ZIP
-            </h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
-              Upload a ZIP containing PDFs named exactly like the <b>verify_id</b> in your CSV (e.g., 2024AX1.pdf).
-            </p>
-            <div className="file-drop-area" style={{ padding: '2rem 1rem' }}>
-              <input 
-                type="file" 
-                accept=".zip" 
-                className="file-input" 
-                onChange={(e) => setZipFile(e.target.files[0])}
-              />
-              <UploadCloud size={40} style={{ color: 'var(--text-muted)', marginBottom: '1rem' }} />
-              {zipFile ? (
-                <div style={{ color: 'var(--success)', fontWeight: '500' }}>{zipFile.name} Selected</div>
-              ) : (
-                <div style={{ fontWeight: '500' }}>Upload ZIP file</div>
+
+          {processingMode === 'auto' ? (
+            <div className="form-group">
+              <label className="form-label-small">Template Preset</label>
+              <select className="form-control-premium" value={selectedPresetId} onChange={handleSelectPreset}>
+                <option value="">-- Manual Template Upload --</option>
+                {savedTemplates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+              
+              {!selectedPresetId && (
+                <div className="file-drop-area-mini" style={{ marginTop: '0.75rem' }}>
+                   <input type="file" accept="image/*" onChange={handleTemplateUpload} style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
+                   <ImageIcon size={18} style={{ marginBottom: '0.25rem' }} />
+                   <span style={{ fontSize: '0.75rem' }}>{templateFile ? templateFile.name : 'Upload Blank Base'}</span>
+                </div>
               )}
             </div>
+          ) : (
+            <div className="file-drop-area-mini">
+               <input type="file" accept=".zip" onChange={(e) => setZipFile(e.target.files[0])} style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
+               <FileArchive size={24} />
+               <span style={{ fontSize: '0.75rem' }}>{zipFile ? zipFile.name : 'Drop Asset ZIP'}</span>
+            </div>
+          )}
+        </section>
+
+        {/* PHASE 3: ORCHESTRATION CONFIG */}
+        <section className="portal-section">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            <div className="icon-badge"><Zap size={18} /></div>
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>3. Deployment Config</h3>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label-small">Subject Line Template</label>
+            <input 
+              className="form-control-premium" 
+              value={emailSubject}
+              onChange={(e) => setEmailSubject(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label-small">Delivery Node</label>
+            <select className="form-control-premium" value={senderMode} onChange={(e) => setSenderMode(e.target.value)}>
+               <option value="auto">Rotational Balancing (Smart)</option>
+               <option value="manual">Specific Infrastructure Node</option>
+            </select>
+            {senderMode === 'manual' && (
+              <select className="form-control-premium" style={{ marginTop: '0.5rem' }} value={selectedSmtp} onChange={(e) => setSelectedSmtp(e.target.value)}>
+                 <option value="">-- Select Active Node --</option>
+                 {smtpAccounts.map(acc => <option key={acc.id} value={acc.id}>{acc.email}</option>)}
+              </select>
+            )}
+          </div>
+        </section>
+
+        {/* LAUNCH BUTTON */}
+        <button 
+          className="btn-launch" 
+          onClick={handleUploadAndProcess}
+          disabled={isProcessing || !csvFile}
+          style={{
+            background: 'linear-gradient(135deg, var(--accent-secondary), var(--accent-primary))',
+            color: 'white', border: 'none', padding: '1.25rem', borderRadius: '1rem',
+            fontWeight: 700, fontSize: '1.1rem', cursor: 'pointer', display: 'flex',
+            alignItems: 'center', justifyContent: 'center', gap: '1rem',
+            boxShadow: '0 10px 30px rgba(109, 40, 217, 0.3)',
+            marginTop: 'auto'
+          }}
+        >
+          {isProcessing ? <span className="loader"></span> : <><Target size={24} /> INITIATE DEPLOYMENT</>}
+        </button>
+      </div>
+
+      {/* RIGHT: SYNTHESIS CANVAS */}
+      <div className="synthesis-canvas" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        
+        {processingMode === 'auto' && templatePreviewUrl ? (
+          <>
+            <div className="canvas-header" style={{ display: 'flex', justifySelf: 'flex-start', alignItems: 'center', gap: '1rem' }}>
+               <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700 }}>Media Synthesis Canvas</h2>
+               <div className="status-badge-premium"><Zap size={14} /> LIVE PREVIEW</div>
+               
+               <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.75rem' }}>
+                 <button className="btn-canvas-action" onClick={handlePreview} disabled={isProcessing}>
+                    <Zap size={16} /> REGENERATE PREVIEW
+                 </button>
+                 <button className="btn-canvas-action" onClick={handleSavePreset} disabled={isProcessing}>
+                    <Save size={16} /> SAVE PRESET
+                 </button>
+               </div>
+            </div>
+
+            <div className="canvas-container" style={{ 
+              flex: 1, background: 'rgba(0,0,0,0.5)', borderRadius: '1.5rem', 
+              border: '1px solid var(--border)', position: 'relative', overflow: 'hidden',
+              display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }}>
+              
+              {/* FIELD SELECTOR OVERLAY */}
+              <div className="field-selector" style={{ 
+                position: 'absolute', top: '1.5rem', left: '1.5rem', zIndex: 10,
+                background: 'rgba(15, 15, 20, 0.8)', backdropFilter: 'blur(10px)',
+                padding: '0.75rem', borderRadius: '1rem', border: '1px solid var(--border)',
+                display: 'flex', flexDirection: 'column', gap: '0.4rem', width: '200px'
+              }}>
+                <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '1px', marginBottom: '0.25rem' }}>ACTIVE FIELD</span>
+                {Object.keys(config).map(k => (
+                  <button 
+                    key={k}
+                    onClick={() => setActiveField(k)}
+                    style={{
+                      background: activeField === k ? 'var(--accent-primary)' : 'transparent',
+                      color: activeField === k ? 'white' : 'var(--text-muted)',
+                      border: 'none', padding: '0.5rem 0.75rem', borderRadius: '0.5rem',
+                      fontSize: '0.8rem', textAlign: 'left', cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+                    }}
+                  >
+                    {config[k].label}
+                    {activeField === k && <ChevronRight size={14} />}
+                  </button>
+                ))}
+
+                <div className="field-properties" style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <div style={{ flex: 1 }}>
+                      <label style={{ fontSize: '0.6rem', color: 'var(--text-muted)' }}>FONT SIZE</label>
+                      <input 
+                        type="number" className="mini-input" value={config[activeField].size} 
+                        onChange={(e) => updateConfigValue('size', parseInt(e.target.value))} 
+                      />
+                    </div>
+                    {activeField !== 'qr' && (
+                      <div style={{ flex: 1 }}>
+                        <label style={{ fontSize: '0.6rem', color: 'var(--text-muted)' }}>COLOR</label>
+                        <input 
+                          type="color" className="mini-color" value={config[activeField].color} 
+                          onChange={(e) => updateConfigValue('color', e.target.value)} 
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* THE IMAGE CANVAS */}
+              <div 
+                style={{ position: 'relative', cursor: 'crosshair', boxShadow: '0 30px 60px rgba(0,0,0,0.5)' }}
+                onClick={handleImageClick}
+              >
+                <img 
+                  src={templatePreviewUrl} 
+                  alt="Template Canvas"
+                  style={{ display: 'block', maxWidth: '100%', maxHeight: '75vh', borderRadius: '2px' }}
+                  onLoad={(e) => {
+                    const img = e.target;
+                    const rect = img.getBoundingClientRect();
+                    setImageScale(rect.width / img.naturalWidth);
+                  }}
+                />
+                
+                {/* Visual Field Markers */}
+                {Object.keys(config).map(k => {
+                  const isQR = k === 'qr';
+                  const visualSize = isQR ? (config[k].size * 37 * imageScale) : (config[k].size * imageScale);
+                  return (
+                    <div 
+                      key={k}
+                      style={{
+                        position: 'absolute', top: `${config[k].y}%`, left: `${config[k].x}%`,
+                        transform: isQR ? 'translate(-50%, -50%)' : 'translate(0, 0)',
+                        pointerEvents: 'none',
+                        background: activeField === k ? 'var(--accent-primary)' : 'rgba(0,0,0,0.7)',
+                        color: '#fff', padding: '2px 8px', borderRadius: '4px',
+                        fontSize: isQR ? '0.6rem' : `${Math.max(visualSize, 8)}px`,
+                        fontWeight: 600, border: activeField === k ? '2px solid white' : '1px solid rgba(255,255,255,0.3)',
+                        zIndex: activeField === k ? 100 : 50,
+                        whiteSpace: 'nowrap', width: isQR ? `${visualSize}px` : 'auto',
+                        height: isQR ? `${visualSize}px` : 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                      }}
+                    >
+                      {isQR ? 'QR' : config[k].label}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="empty-canvas" style={{ 
+            flex: 1, display: 'flex', flexDirection: 'column', 
+            alignItems: 'center', justifyContent: 'center',
+            background: 'rgba(0,0,0,0.3)', borderRadius: '1.5rem',
+            border: '2px dashed var(--border)', color: 'var(--text-muted)'
+          }}>
+            <Layers size={64} style={{ marginBottom: '1.5rem', opacity: 0.2 }} />
+            <h3 style={{ margin: 0 }}>Waiting for Assets</h3>
+            <p style={{ fontSize: '0.9rem' }}>Upload a media base or select a preset to begin synthesis.</p>
           </div>
         )}
       </div>
 
-      {processingMode === 'auto' && templatePreviewUrl && (
-        <div className="card animate-fade-in" style={{ marginBottom: '1.5rem' }}>
-          <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <MousePointer2 size={20} className="text-accent-secondary" />
-            <h3 style={{ marginBottom: '1.5rem', fontWeight: 600 }}>3. Personalized Preview</h3>
-            <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
-              Upload your design (e.g. Certificate, Invite, Badge) as a PNG/JPG.
-            </p>
-          </h3>
-          <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
-            Select a field on the left, then click anywhere on your certificate to position it. You can adjust the font size and color below. Note: Text is left-aligned starting precisely from the point you click.
-          </p>
-
-          <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
-            {/* Controls */}
-            <div style={{ flex: '1', minWidth: '250px' }}>
-              <div className="form-group">
-                <label className="form-label">Active Field to Place</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {Object.keys(config).map(k => (
-                    <button 
-                      key={k}
-                      className="btn" 
-                      onClick={() => setActiveField(k)}
-                      style={{ 
-                        justifyContent: 'flex-start',
-                        background: activeField === k ? 'rgba(139, 92, 246, 0.2)' : 'var(--bg-tertiary)',
-                        border: `1px solid ${activeField === k ? 'var(--accent-secondary)' : 'var(--border)'}`,
-                        color: activeField === k ? 'white' : 'var(--text-muted)'
-                      }}
-                    >
-                      {config[k].label} 
-                      <span style={{ marginLeft: 'auto', fontSize: '0.8rem', opacity: 0.7 }}>
-                        {config[k].x.toFixed(1)}%, {config[k].y.toFixed(1)}%
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="form-group animate-fade-in">
-                <label className="form-label">{config[activeField].label} Settings</label>
-                <div style={{ display: 'flex', gap: '1rem' }}>
-                  <div style={{ flex: 1 }}>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Size</label>
-                    <input 
-                      type="number" 
-                      className="form-control" 
-                      value={config[activeField].size}
-                      onChange={(e) => updateConfigValue('size', parseInt(e.target.value))}
-                    />
-                  </div>
-                  {activeField !== 'qr' && (
-                    <div style={{ flex: 1 }}>
-                      <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Color</label>
-                      <input 
-                        type="color" 
-                        className="form-control" 
-                        value={config[activeField].color}
-                        onChange={(e) => updateConfigValue('color', e.target.value)}
-                        style={{ padding: '0.2rem', height: '44px' }}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Preview Image */}
-            <div 
-              style={{ 
-                flex: '2', 
-                minWidth: '400px', 
-                position: 'relative', 
-                border: '1px solid var(--border)', 
-                borderRadius: '0.5rem', 
-                overflow: 'hidden', 
-                cursor: 'crosshair', 
-                background: '#fff' 
-              }} 
-              onClick={handleImageClick}
-            >
-              <img 
-                src={templatePreviewUrl} 
-                alt="Template" 
-                style={{ display: 'block', width: '100%', height: 'auto' }} 
-                draggable={false} 
-                onLoad={(e) => {
-                  const img = e.target;
-                  const rect = img.getBoundingClientRect();
-                  setImageScale(rect.width / img.naturalWidth);
-                }}
-              />
-              
-              {/* Overlays */}
-              {Object.keys(config).map(k => {
-                const isQR = k === 'qr';
-                // Calculate visual size based on actual image scale
-                // QR size: (approx 33 modules + 4 border modules) * box_size * scale
-                const visualSize = isQR ? (config[k].size * 37 * imageScale) : (config[k].size * imageScale);
-
-                return (
-                  <div 
-                    key={k}
-                    style={{
-                      position: 'absolute',
-                      top: `${config[k].y}%`,
-                      left: `${config[k].x}%`,
-                      transform: isQR ? 'translate(-50%, -50%)' : 'translate(0, 0)',
-                      pointerEvents: 'none',
-                      background: activeField === k ? 'var(--accent-primary)' : 'rgba(0,0,0,0.5)',
-                      color: '#fff',
-                      padding: '0.1rem 0.3rem',
-                      borderRadius: '4px',
-                      fontSize: isQR ? '0.7rem' : `${Math.max(visualSize, 10)}px`,
-                      fontWeight: 'bold',
-                      boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
-                      border: activeField === k ? '1px solid white' : 'none',
-                      zIndex: activeField === k ? 10 : 1,
-                      whiteSpace: 'nowrap',
-                      width: isQR ? `${visualSize}px` : 'auto',
-                      height: isQR ? `${visualSize}px` : 'auto',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      lineHeight: 1
-                    }}
-                  >
-                    {isQR ? 'QR' : config[k].label}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* EMAIL TEMPLATE CONFIGURATION */}
-      <div className="card" style={{ marginBottom: '1.5rem' }}>
-        <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Settings size={20} className="text-accent-secondary" />
-          4. Email Content (HTML Supported)
-        </h3>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
-          Customize the email sent to recipients. You can use the following placeholders: <code>{'{name}'}</code>, <code>{'{course}'}</code>, <code>{'{date}'}</code>, <code>{'{cert_id}'}</code>. Standard HTML tags like <code>&lt;b&gt;</code>, <code>&lt;br&gt;</code>, and <code>&lt;a&gt;</code> are fully supported!
-        </p>
-        
-        <div className="form-group">
-          <label className="form-label">Email Subject</label>
-          <input 
-            type="text" 
-            className="form-control" 
-            value={emailSubject}
-            onChange={(e) => setEmailSubject(e.target.value)}
-          />
-        </div>
-        
-        <div className="form-group">
-          <label className="form-label">Email Body (HTML)</label>
-          <textarea 
-            className="form-control" 
-            rows="6"
-            value={emailBody}
-            onChange={(e) => setEmailBody(e.target.value)}
-            style={{ fontFamily: 'monospace' }}
-          ></textarea>
-        </div>
-      </div>
-
-      <div className="card">
-        <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Settings size={20} className="text-accent-secondary" />
-          5. Delivery Settings
-        </h3>
-        
-        <div className="card" style={{ marginBottom: '2rem', display: 'flex', gap: '1rem', background: 'rgba(255,255,255,0.02)' }}>
-        <button 
-          className={`btn ${processingMode === 'auto' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setProcessingMode('auto')}
-          style={{ flex: 1 }}
-        >
-          Auto Generation Mode
-        </button>
-        <button 
-          className={`btn ${processingMode === 'direct' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setProcessingMode('direct')}
-          style={{ flex: 1 }}
-        >
-          Direct Zip Sender Mode
-        </button>
-      </div>
-
-      <div className="grid grid-2">
-          <div className="form-group">
-            <label className="form-label">Sender Mode</label>
-            <select 
-              className="form-control" 
-              value={senderMode}
-              onChange={(e) => setSenderMode(e.target.value)}
-            >
-              <option value="auto">Auto-Rotate (Smart Load Balancing)</option>
-              <option value="manual">Manual Selection</option>
-            </select>
-          </div>
-
-          {senderMode === 'manual' && (
-            <div className="form-group animate-fade-in">
-              <label className="form-label">Select SMTP Account</label>
-              <select 
-                className="form-control"
-                value={selectedSmtp}
-                onChange={(e) => setSelectedSmtp(e.target.value)}
-              >
-                <option value="">-- Choose Account --</option>
-                {smtpAccounts.map(acc => (
-                  <option key={acc.id} value={acc.id} disabled={acc.sent_today >= acc.daily_limit}>
-                    {acc.email} ({acc.sent_today}/{acc.daily_limit} used)
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-          <button 
-            className="btn btn-primary" 
-            onClick={handleUploadAndProcess}
-            disabled={isProcessing || !csvFile || (processingMode === 'auto' && !templateFile && !selectedPresetId) || (processingMode === 'direct' && !zipFile) || (senderMode === 'manual' && !selectedSmtp)}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1.5 }}
-          >
-            {isProcessing ? (
-              <><span className="loader"></span> Process Data & Notify</>
-            ) : (
-              <><Send size={20} /> Process Data</>
-            )}
-          </button>
-          
-          {processingMode === 'auto' && (
-            <>
-              <button 
-                className="btn btn-secondary" 
-                onClick={handlePreview}
-                disabled={isProcessing || (!templateFile && !selectedPresetId)}
-                style={{ flex: 1 }}
-              >
-                Preview Config
-              </button>
-              
-              <button 
-                className="btn btn-secondary" 
-                onClick={handleSavePreset}
-                disabled={isProcessing || (!templateFile && !selectedPresetId)}
-                style={{ flex: 1, backgroundColor: 'rgba(139, 92, 246, 0.1)', borderColor: 'var(--accent-primary)', color: 'var(--accent-primary)' }}
-              >
-                Save as Preset
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-      
+      {/* PREVIEW MODAL */}
       {previewImage && (
         <div 
           onClick={() => setPreviewImage(null)} 
-          style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 9999, display: 'flex', justifyContent: 'center', alignItems: 'center', backdropFilter: 'blur(4px)' }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.9)', zIndex: 9999, display: 'flex', justifyContent: 'center', alignItems: 'center', backdropFilter: 'blur(8px)' }}
         >
           <div 
             onClick={e => e.stopPropagation()} 
-            style={{ background: 'var(--bg-secondary)', padding: '2rem', borderRadius: '1rem', maxWidth: '90%', maxHeight: '90vh', overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+            style={{ background: '#111', padding: '2rem', borderRadius: '1.5rem', maxWidth: '85%', maxHeight: '90vh', overflow: 'auto', border: '1px solid var(--border)' }}
           >
-            <h3 style={{ marginBottom: '1rem', width: '100%', textAlign: 'left' }}>Certificate Preview</h3>
-            <img src={previewImage} alt="Certificate Preview" style={{ maxWidth: '100%', maxHeight: '65vh', objectFit: 'contain', border: '1px solid var(--border-color)', borderRadius: '0.5rem' }} />
-            <button className="btn btn-primary" style={{ marginTop: '1.5rem', width: '100%' }} onClick={() => setPreviewImage(null)}>Accept & Close</button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
+               <ShieldCheck className="text-success" />
+               <h3 style={{ margin: 0 }}>Synthesis Validation</h3>
+               <button className="btn-close" onClick={() => setPreviewImage(null)} style={{ marginLeft: 'auto', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer' }}>×</button>
+            </div>
+            <img src={previewImage} alt="Validation Preview" style={{ maxWidth: '100%', maxHeight: '65vh', borderRadius: '0.5rem', border: '1px solid #333' }} />
+            <button className="btn-launch" style={{ marginTop: '1.5rem', width: '100%' }} onClick={() => setPreviewImage(null)}>CONFIRM & CONTINUE</button>
           </div>
         </div>
       )}
+
+      {/* CSS Overrides for Portal UI */}
+      <style>{`
+        .portal-section {
+          background: rgba(255, 255, 255, 0.03);
+          padding: 1.5rem;
+          border-radius: 1.25rem;
+          border: 1px solid var(--border);
+        }
+        .form-label-small {
+          display: block;
+          font-size: 0.75rem;
+          font-weight: 700;
+          color: var(--text-muted);
+          margin-bottom: 0.5rem;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+        .form-control-premium {
+          width: 100%;
+          background: rgba(0,0,0,0.2);
+          border: 1px solid var(--border);
+          border-radius: 0.75rem;
+          padding: 0.75rem;
+          color: white;
+          font-size: 0.9rem;
+          outline: none;
+          transition: all 0.3s ease;
+        }
+        .form-control-premium:focus {
+          border-color: var(--accent-secondary);
+          background: rgba(0,0,0,0.4);
+        }
+        .btn-launch:hover:not(:disabled) {
+          transform: translateY(-2px);
+          filter: brightness(1.1);
+        }
+        .btn-launch:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+          filter: grayscale(1);
+        }
+        .btn-canvas-action {
+          background: rgba(255,255,255,0.05);
+          border: 1px solid var(--border);
+          color: white;
+          padding: 0.5rem 1rem;
+          border-radius: 0.75rem;
+          font-size: 0.75rem;
+          font-weight: 600;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          transition: all 0.2s ease;
+        }
+        .btn-canvas-action:hover {
+          background: rgba(255,255,255,0.1);
+          border-color: var(--accent-secondary);
+        }
+        .status-badge-premium {
+          background: rgba(16, 185, 129, 0.1);
+          color: #10b981;
+          padding: 0.25rem 0.75rem;
+          border-radius: 2rem;
+          font-size: 0.7rem;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 0.4rem;
+          border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+        .mini-input, .mini-color {
+          width: 100%;
+          background: rgba(0,0,0,0.3);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          color: white;
+          font-size: 0.75rem;
+          padding: 2px 4px;
+        }
+        .mini-color {
+          height: 24px;
+          padding: 0;
+        }
+        .icon-badge {
+          background: rgba(139, 92, 246, 0.1);
+          color: var(--accent-secondary);
+          width: 32px;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 8px;
+        }
+      `}</style>
     </div>
   );
 }

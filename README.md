@@ -2,7 +2,7 @@
 
 ![Production Ready](https://img.shields.io/badge/Status-Production--Ready-success?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
-![Architecture](https://img.shields.io/badge/Architecture-Decoupled--Microservices-orange?style=for-the-badge)
+![Architecture](https://img.shields.io/badge/Architecture-Deep%20Corporate-gold?style=for-the-badge)
 
 **Himte Hub** is a definitive, multi-tenant SaaS engine engineered for the high-throughput generation and distribution of verifiable digital assets. From professional certificates to encrypted event tickets, Himte Hub leverages the power of **React**, **Python Synthesis**, and **Supabase** to deliver absolute scale and cryptographic integrity.
 
@@ -12,31 +12,32 @@
 
 ```mermaid
 graph TD
-    User((User-Client)) -->|React/Vite| Frontend[Frontend Hub]
-    Frontend -->|JWT Auth| Supabase[(Supabase Data Layer)]
+    User((User-Client)) -->|React V6| Frontend[Frontend Hub]
+    Frontend -->|JWT Auth/RLS| Supabase[(Supabase Core)]
     Frontend -->|API Request| Backend[Python Synthesis Engine]
     Backend -->|Process| MediaGen[Media Generation Layer]
-    MediaGen -->|SMTP Rotation| EmailNodes[SMTP Distribution Hub]
+    MediaGen -->|SMTP Rotation| EmailNodes[Fleet Distribution Hub]
     EmailNodes -->|Deliver| Recipient((Recipient))
 ```
 
 ### Technical Stack
-- **Frontend Core:** React 18, Vite, Tailwind CSS, Lucide Icons.
+- **Frontend Core:** React 18, Vite, Lucide Icons, Glassmorphism UI.
 - **Synthesis Engine:** Python 3.9, Flask, OpenCV, Pillow.
 - **Data & Security:** Supabase PostgreSQL, Row Level Security (RLS), JWT.
-- **Deployment:** Docker & Nginx Reverse Proxy.
+- **Infrastructure:** Docker, Nginx Reverse Proxy, Master-Switch Governance.
 
 ---
 
 ## 🌟 Key Capabilities
-- **Mass Media Synthesis:** Transform massive CSV datasets into high-fidelity assets in seconds.
+- **Mass Media Synthesis:** Transform massive CSV datasets into high-fidelity assets in mission-critical time.
 - **Reputation-Aware SMTP:** Intelligent sender rotation to bypass limits and safeguard domain health.
 - **Universal QR Verification:** Cryptographic QR identifiers tethered to every asset for absolute authenticity.
 - **Signup Governance:** System-level "Master Switch" to enable or disable public registrations via DB control.
+- **Deep Corporate UI:** A high-fidelity, matte-black and gold aesthetic designed for enterprise-level operations.
 
 ---
 
-## 🚀 Infrastructure Deployment (AWS EC2)
+## 🚀 Infrastructure Deployment (EC2 / VPS)
 
 ### 1. Host Preparation
 Recommended: **t3.medium** (2GB+ RAM) on **Ubuntu 22.04 LTS**.
@@ -63,6 +64,7 @@ docker-compose -f docker-compose.prod.yml up -d --build
 ---
 
 ## 🔐 Security & Governance
+
 ### Row Level Security
 Himte Hub enforces absolute data isolation through **Supabase RLS**. Every database transaction is scoped to the specific `user_id` extracted from the JWT, ensuring zero-knowledge tenant isolation.
 
@@ -74,7 +76,9 @@ UPDATE system_configs SET value = 'false'::jsonb WHERE key = 'signups_enabled';
 
 ---
 
-## 🏆 Engineered by Vedant Himte
+## 🏆 Project Mastery: ARCHITECTED EXCELLENCE
+This project has undergone a full-scale professional overhaul to ensure every pixel, route, and infrastructure layer meets high-fidelity enterprise standards. 
+
 Designed and architected by **Vedant Himte** to redefine how organizations manage personalized media distribution.
 
-&copy; 2024 HIMTE HUB | ARCHITECTED EXCELLENCE.
+&copy; 2024 HIMTE HUB | THE DEFINITIVE ORCHESTRATION TERMINAL.
