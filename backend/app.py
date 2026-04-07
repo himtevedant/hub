@@ -68,13 +68,19 @@ def require_auth(f):
 @require_auth
 def manage_smtp():
     if request.method == 'GET':
-        # Daily reset logic for Postgres (Atomic)
-        supabase.table("smtp_accounts").update({"sent_today": 0, "last_reset": "now()"})\
-            .neq("last_reset", "now()::date").execute()
-            
-        res = supabase.table("smtp_accounts").select("*").eq("user_id", request.user_id).execute()
-        return jsonify(res.data)
-        
+        try:
+            # Daily reset logic for Postgres (Atomic) safely wrapped
+            try:
+                supabase.table("smtp_accounts").update({"sent_today": 0, "last_reset": "now()"})\
+                    .neq("last_reset", "now()::date").execute()
+            except Exception as e:
+                print("Warning: Failed to reset daily SMTP limits:", e)
+                
+            res = supabase.table("smtp_accounts").select("*").eq("user_id", request.user_id).execute()
+            return jsonify(res.data)
+        except Exception as e:
+            error_msg = getattr(e, 'message', str(e))
+            return jsonify({'error': error_msg}), 400
     elif request.method == 'POST':
         data = request.json
         try:
