@@ -1,98 +1,80 @@
-# 🚀 Himte Hub | Personalized Automation Suite
+# 🛡️ Himte Hub | Enterprise Asset Orchestration
 
-**Himte Hub** is a professional, multi-tenant SaaS platform designed to automate the generation and distribution of personalized media at scale. Whether you're sending 10,000 Certificates, Event Invitations, Wedding Cards, or ID Badges, Himte Hub provides a secure, high-speed engine powered by **React**, **Flask**, and **Supabase**.
+![Production Ready](https://img.shields.io/badge/Status-Production--Ready-success?style=for-the-badge)
+![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+![Architecture](https://img.shields.io/badge/Architecture-Decoupled--Microservices-orange?style=for-the-badge)
 
----
-
-## 🌟 Key Features
-- **Multi-Asset Engine:** Support for Certificates, Invitations, Tickets, and ID Badges.
-- **Intelligent SMTP Rotator:** Bypass daily sending limits and maintain domain reputation.
-- **Universal QR Verification:** Every generated asset includes a unique, verifiable QR code.
-- **Multi-tenancy:** Secure user data isolation using Supabase Row Level Security (RLS).
-- **Docker-Ready:** One-command deployment for both local development and production.
+**Himte Hub** is a definitive, multi-tenant SaaS engine engineered for the high-throughput generation and distribution of verifiable digital assets. From professional certificates to encrypted event tickets, Himte Hub leverages the power of **React**, **Python Synthesis**, and **Supabase** to deliver absolute scale and cryptographic integrity.
 
 ---
 
-## 🛠️ AWS Cloud Deployment (EC2 Setup)
+## 🏗️ System Architecture
 
-Follow these steps to host **Himte Hub** on an **AWS EC2** instance:
+```mermaid
+graph TD
+    User((User-Client)) -->|React/Vite| Frontend[Frontend Hub]
+    Frontend -->|JWT Auth| Supabase[(Supabase Data Layer)]
+    Frontend -->|API Request| Backend[Python Synthesis Engine]
+    Backend -->|Process| MediaGen[Media Generation Layer]
+    MediaGen -->|SMTP Rotation| EmailNodes[SMTP Distribution Hub]
+    EmailNodes -->|Deliver| Recipient((Recipient))
+```
 
-### 1. Launch Your Instance
-- **OS:** Ubuntu 22.04 LTS (Recommended).
-- **Instance Type:** `t3.medium` (Minimum 2GB RAM for media processing).
-- **Security Groups:** Allow Inbound traffic on:
-  - `80` (HTTP)
-  - `443` (HTTPS - if using SSL)
-  - `5000` (API)
-  - `22` (SSH)
+### Technical Stack
+- **Frontend Core:** React 18, Vite, Tailwind CSS, Lucide Icons.
+- **Synthesis Engine:** Python 3.9, Flask, OpenCV, Pillow.
+- **Data & Security:** Supabase PostgreSQL, Row Level Security (RLS), JWT.
+- **Deployment:** Docker & Nginx Reverse Proxy.
 
-### 2. Install Docker & Docker Compose
-Connect to your instance via SSH and run:
+---
+
+## 🌟 Key Capabilities
+- **Mass Media Synthesis:** Transform massive CSV datasets into high-fidelity assets in seconds.
+- **Reputation-Aware SMTP:** Intelligent sender rotation to bypass limits and safeguard domain health.
+- **Universal QR Verification:** Cryptographic QR identifiers tethered to every asset for absolute authenticity.
+- **Signup Governance:** System-level "Master Switch" to enable or disable public registrations via DB control.
+
+---
+
+## 🚀 Infrastructure Deployment (AWS EC2)
+
+### 1. Host Preparation
+Recommended: **t3.medium** (2GB+ RAM) on **Ubuntu 22.04 LTS**.
 ```bash
+# Update and install Docker dependencies
 sudo apt update && sudo apt upgrade -y
 sudo apt install docker.io docker-compose -y
-sudo systemctl start docker
-sudo systemctl enable docker
-# Allow your user to run docker (requires logout/login)
+sudo systemctl start docker && sudo systemctl enable docker
 sudo usermod -aG docker $USER
 ```
 
-### 3. Deploy Himte Hub
+### 2. Orchestration
 ```bash
-git clone [your-repository-url]
+git clone [repository_url]
 cd "CERTIFICATION SYSTEM"
 
-# Create and configure your environment
+# Configure localized secrets
 nano .env
-# Paste your Supabase URL, Key, and Docker info (see .env.example)
 
-# Start the application
+# Launch production stack
 docker-compose -f docker-compose.prod.yml up -d --build
 ```
 
-### 4. Domain & SSL (Nginx Proxy)
-To use a custom domain (e.g., `hub.vedanthimte.in`), we recommend installing Nginx on your VPS:
-```bash
-sudo apt install nginx -y
-sudo certbot --nginx -d hub.vedanthimte.in
+---
+
+## 🔐 Security & Governance
+### Row Level Security
+Himte Hub enforces absolute data isolation through **Supabase RLS**. Every database transaction is scoped to the specific `user_id` extracted from the JWT, ensuring zero-knowledge tenant isolation.
+
+### Signup Master Switch
+To stop taking new signups, update the `system_configs` table in the `public` schema:
+```sql
+UPDATE system_configs SET value = 'false'::jsonb WHERE key = 'signups_enabled';
 ```
 
 ---
 
-## 💻 Local Development
-If you want to run the app locally:
-```bash
-# Frontend
-cd frontend
-npm install
-npm run dev
+## 🏆 Engineered by Vedant Himte
+Designed and architected by **Vedant Himte** to redefine how organizations manage personalized media distribution.
 
-# Backend
-cd backend
-pip install -r requirements.txt
-python app.py
-```
-
----
-
-### 2. Environment Configuration
-Create a `.env` file with your Supabase credentials. **Important:** Keys for the frontend must have the `VITE_` prefix:
-```env
-VITE_SUPABASE_URL=your-project-url
-VITE_SUPABASE_ANON_KEY=your-anon-key
-```
-
-## 🔑 Environment Variables
-| Key | Description |
-| :--- | :--- |
-| `VITE_SUPABASE_URL` | Your Supabase Project URL |
-| `VITE_SUPABASE_ANON_KEY` | Your Supabase Anonymous Key |
-| `SUPABASE_URL` | Used by the Backend to verify JWTs |
-| `SUPABASE_KEY` | Supabase Service Role Key |
-
----
-
-## 🏆 Built by Vedant Himte
-Designed and engineered by **Vedant Himte** to revolutionize personalized media automation.
-
-&copy; 2024 Himte Hub | All Rights Reserved.
+&copy; 2024 HIMTE HUB | ARCHITECTED EXCELLENCE.

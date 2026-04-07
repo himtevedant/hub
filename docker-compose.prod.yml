@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ${DOCKER_USERNAME}/himte-hub-backend:latest
+    image: vedanthimte/himte-hub-backend:latest
     container_name: himte-hub-backend
     ports:
       - "5000:5000"

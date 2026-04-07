@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { Mail, Lock, LogIn, UserPlus, Award } from 'lucide-react';
+import { Mail, Lock, LogIn, UserPlus, Award, ShieldCheck, AlertCircle } from 'lucide-react';
 
 export default function Auth() {
   const [loading, setLoading] = useState(false);
@@ -8,6 +8,23 @@ export default function Auth() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [signupsEnabled, setSignupsEnabled] = useState(true);
+
+  // FETCH GOVERNANCE STATUS ON MOUNT
+  useEffect(() => {
+    async function checkGovernance() {
+      const { data, error } = await supabase
+        .from('system_configs')
+        .select('value')
+        .eq('key', 'signups_enabled')
+        .single();
+      
+      if (!error && data) {
+        setSignupsEnabled(data.value === true);
+      }
+    }
+    checkGovernance();
+  }, []);
 
   const handleAuth = async (e) => {
     e.preventDefault();
@@ -15,24 +32,22 @@ export default function Auth() {
     
     try {
       if (isRegister) {
-        const { data, error } = await supabase.auth.signUp({
+        if (!signupsEnabled) {
+          throw new Error("Registrations are currently closed by the administrator.");
+        }
+        const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: {
-            data: { full_name: fullName }
-          }
+          options: { data: { full_name: fullName } }
         });
         if (error) throw error;
-        alert('Check your email for the confirmation link!');
+        alert('Verification email dispatched. Please check your inbox.');
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
     } catch (error) {
-      alert(error.error_description || error.message);
+      alert(error.message);
     } finally {
       setLoading(false);
     }
@@ -44,97 +59,148 @@ export default function Auth() {
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: '100vh',
-      background: 'var(--bg-primary)'
+      background: '#0a0a0a',
+      backgroundImage: 'radial-gradient(circle at 50% 50%, #111 0%, #0a0a0a 100%)'
     }}>
-      <div className="card" style={{ width: '100%', maxWidth: '400px', padding: '2.5rem' }}>
-        <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+      <div className="card" style={{ 
+        width: '100%', 
+        maxWidth: '450px', 
+        padding: '3.5rem',
+        background: 'rgba(255, 255, 255, 0.02)',
+        border: '1px solid rgba(212, 175, 55, 0.15)',
+        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+        borderRadius: '1.5rem'
+      }}>
+        <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
           <div style={{ 
             display: 'inline-flex', 
-            padding: '1rem', 
-            borderRadius: '1rem', 
-            background: 'rgba(99, 102, 241, 0.1)', 
-            marginBottom: '1rem' 
+            padding: '1.25rem', 
+            borderRadius: '1.25rem', 
+            background: 'linear-gradient(135deg, rgba(212, 175, 55, 0.1), rgba(212, 175, 55, 0.05))', 
+            marginBottom: '1.5rem',
+            border: '1px solid rgba(212, 175, 55, 0.2)'
           }}>
-            <Award size={40} className="text-accent-secondary" />
+            <Award size={48} style={{ color: '#d4af37' }} />
           </div>
-          <h2 style={{ fontSize: '1.75rem', fontWeight: '700' }}>
-            {isRegister ? 'Join HIMTE HUB' : 'Welcome Back'}
+          <h2 style={{ fontSize: '2rem', fontWeight: '800', letterSpacing: '-0.02em', color: '#fff' }}>
+            {isRegister ? 'Orchestrator Access' : 'Secure Entry'}
           </h2>
-          <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-            {isRegister ? 'Create your professional SaaS account' : 'Log in to manage your personalized media'}
+          <p style={{ color: 'var(--text-muted)', marginTop: '0.75rem', fontSize: '1rem' }}>
+            {isRegister ? 'Initialize your industrial-grade account' : 'Authenticate to your distribution hub'}
           </p>
         </div>
 
-        <form onSubmit={handleAuth}>
-          {isRegister && (
-            <div className="form-group">
-              <label className="form-label">Full Name</label>
+        {isRegister && !signupsEnabled ? (
+          <div style={{ 
+            padding: '2rem', 
+            background: 'rgba(239, 68, 68, 0.05)', 
+            border: '1px solid rgba(239, 68, 68, 0.2)', 
+            borderRadius: '1rem', 
+            textAlign: 'center' 
+          }}>
+            <AlertCircle size={32} style={{ color: '#ef4444', marginBottom: '1rem' }} />
+            <h4 style={{ color: '#fff', marginBottom: '0.5rem' }}>Registrations Closed</h4>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
+              Public signups are currently restricted by the root administrator. 
+              Please contact the organization for invitation access.
+            </p>
+            <button 
+              onClick={() => setIsRegister(false)}
+              style={{ 
+                marginTop: '1.5rem', 
+                background: 'none', 
+                border: 'none', 
+                color: '#d4af37', 
+                fontWeight: 600, 
+                cursor: 'pointer',
+                textDecoration: 'underline'
+              }}
+            >
+              Return to Login
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleAuth}>
+            {isRegister && (
+              <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+                <label className="form-label" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.7)', fontSize: '0.875rem' }}>FULL NAME</label>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.4)' }}>
+                    <UserPlus size={18} />
+                  </span>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Engineering Lead"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    style={{ paddingLeft: '3.5rem', background: 'rgba(255,255,255,0.03)', height: '3.5rem', border: '1px solid rgba(255,255,255,0.1)' }}
+                    required
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+              <label className="form-label" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.7)', fontSize: '0.875rem' }}>AUTH ENDPOINT (EMAIL)</label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
-                  <UserPlus size={18} />
+                <span style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.4)' }}>
+                  <Mail size={18} />
                 </span>
                 <input
-                  type="text"
+                  type="email"
                   className="form-control"
-                  placeholder="John Doe"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  style={{ paddingLeft: '3rem' }}
+                  placeholder="name@organization.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  style={{ paddingLeft: '3.5rem', background: 'rgba(255,255,255,0.03)', height: '3.5rem', border: '1px solid rgba(255,255,255,0.1)' }}
                   required
                 />
               </div>
             </div>
-          )}
 
-          <div className="form-group">
-            <label className="form-label">Email Address</label>
-            <div style={{ position: 'relative' }}>
-              <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
-                <Mail size={18} />
-              </span>
-              <input
-                type="email"
-                className="form-control"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ paddingLeft: '3rem' }}
-                required
-              />
+            <div className="form-group" style={{ marginBottom: '2rem' }}>
+              <label className="form-label" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.7)', fontSize: '0.875rem' }}>ENCRYPTED SECRET (PASSWORD)</label>
+              <div style={{ position: 'relative' }}>
+                <span style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.4)' }}>
+                  <Lock size={18} />
+                </span>
+                <input
+                  type="password"
+                  className="form-control"
+                  placeholder="••••••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  style={{ paddingLeft: '3.5rem', background: 'rgba(255,255,255,0.03)', height: '3.5rem', border: '1px solid rgba(255,255,255,0.1)' }}
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="form-group">
-            <label className="form-label">Password</label>
-            <div style={{ position: 'relative' }}>
-              <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
-                <Lock size={18} />
-              </span>
-              <input
-                type="password"
-                className="form-control"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{ paddingLeft: '3rem' }}
-                required
-              />
-            </div>
-          </div>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={loading}
+              style={{ 
+                width: '100%', 
+                height: '4rem', 
+                fontSize: '1rem', 
+                fontWeight: 800, 
+                letterSpacing: '0.1rem',
+                background: 'linear-gradient(135deg, #d4af37 0%, #f59e0b 100%)',
+                color: '#000',
+                border: 'none',
+                boxShadow: '0 10px 20px -5px rgba(212, 175, 55, 0.3)'
+              }}
+            >
+              {loading ? 'Processing Cryptography...' : isRegister ? 'INITIALIZE ACCOUNT' : 'SECURE LOG IN'}
+            </button>
+          </form>
+        )}
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={loading}
-            style={{ width: '100%', padding: '0.875rem', marginTop: '1rem', fontSize: '1rem' }}
-          >
-            {loading ? 'Authenticating...' : isRegister ? 'Create Account' : 'Log In'}
-          </button>
-        </form>
-
-        <div style={{ textAlign: 'center', marginTop: '2rem', fontSize: '0.9rem' }}>
+        <div style={{ textAlign: 'center', marginTop: '2.5rem', fontSize: '0.875rem' }}>
           <span style={{ color: 'var(--text-muted)' }}>
-            {isRegister ? 'Already have an account? ' : 'New to HIMTE HUB? '}
+            {isRegister ? 'Already within the ecosystem? ' : 'New to Himte Hub? '}
           </span>
           <button 
             type="button"
@@ -142,14 +208,20 @@ export default function Auth() {
             style={{ 
               background: 'none', 
               border: 'none', 
-              color: 'var(--accent-secondary)', 
-              fontWeight: '600', 
+              color: '#d4af37', 
+              fontWeight: '800', 
               cursor: 'pointer',
-              padding: 0
+              padding: 0,
+              textDecoration: 'underline'
             }}
           >
-            {isRegister ? 'Log In' : 'Sign Up Free'}
+            {isRegister ? 'Authenticate' : 'Initiate Access'}
           </button>
+        </div>
+
+        <div style={{ marginTop: '3rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: 'rgba(255,255,255,0.2)', fontSize: '0.75rem' }}>
+          <ShieldCheck size={14} />
+          <span>AES-256 ENCRYPTED DISTRIBUTION HUB</span>
         </div>
       </div>
     </div>
