@@ -435,4 +435,7 @@ def download_csv(task_id):
     return jsonify({'error': 'CSV not found or processing not complete'}), 404
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    # Use Waitress in production to listen on all interfaces (0.0.0.0)
+    # This prevents the 502 Bad Gateway Nginx error in Docker
+    from waitress import serve
+    serve(app, host='0.0.0.0', port=5000)
