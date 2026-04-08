@@ -94,7 +94,9 @@ export default function Status({ session }) {
     }
   };
 
-  const completionPercent = task ? Math.min(100, ((task.processed_records + task.failed_records) / task.total_records) * 100) : 0;
+  const completionPercent = task && task.total_records > 0 
+    ? Math.min(100, ((task.processed_records + task.failed_records) / task.total_records) * 100) 
+    : 0;
 
   return (
     <div className="animate-fade-in portal-container" style={{ padding: '1rem', maxWidth: '1400px', margin: '0 auto' }}>

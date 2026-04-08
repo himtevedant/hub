@@ -73,14 +73,56 @@ def process_certificates(task_id, user_id, csv_path, template_path, sender_mode,
                 # Generate PDF (Simplification for SaaS - using existing logic)
                 template = Image.open(template_path).convert("RGB")
                 draw = ImageDraw.Draw(template)
-                
-                # ... (Drawing logic remains the same as previously fixed)
-                # For brevity in this big file overwrite, I'll keep the core logic
-                # ...
-                
-                # Mock ID for testing
+                def get_font(size):
+                    font_paths = [
+                        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                        "arial.ttf",
+                        "C:\\Windows\\Fonts\\arial.ttf",
+                        "C:\\Windows\\Fonts\\Arial.ttf",
+                        "C:\\Windows\\Fonts\\segoeui.ttf",
+                        "C:\\Windows\\Fonts\\Calibri.ttf"
+                    ]
+                    for path in font_paths:
+                        try:
+                            return ImageFont.truetype(path, int(size))
+                        except:
+                            continue
+                    return ImageFont.load_default()
+
+                def draw_text(text, conf):
+                    if not text: return
+                    f = get_font(conf['size'])
+                    width, height = template.size
+                    nx = width * (conf['x'] / 100)
+                    ny = height * (conf['y'] / 100)
+                    draw.text((nx, ny), text, fill=conf.get('color', '#000000'), font=f)
+
+                # Mock ID if missing
                 cert_id = verify_id or f"CERT-{uuid.uuid4().hex[:8].upper()}"
+
+                # Draw Texts
+                name_conf = template_config.get('name', {'x': 50, 'y': 40, 'size': 60, 'color': '#000000'})
+                course_conf = template_config.get('course', {'x': 50, 'y': 50, 'size': 40, 'color': '#000000'})
+                date_conf = template_config.get('date', {'x': 50, 'y': 60, 'size': 40, 'color': '#000000'})
+                verify_conf = template_config.get('verify_id', {'x': 50, 'y': 70, 'size': 30, 'color': '#000000'})
+                qr_conf = template_config.get('qr', {'x': 80, 'y': 80, 'size': 4})
+
+                draw_text(name, name_conf)
+                draw_text(course, course_conf)
+                draw_text(date_str, date_conf)
+                draw_text(cert_id, verify_conf)
+
+                # Add QR Code
+                qr = qrcode.QRCode(box_size=int(qr_conf['size']), border=2)
+                qr.add_data(f"https://verify.prmitr.in/?cert={cert_id}")
+                qr.make(fit=True)
+                qr_img = qr.make_image(fill_color="black", back_color="white")
                 
+                width, height = template.size
+                qx = int((width * (qr_conf['x'] / 100)) - (qr_img.size[0] / 2))
+                qy = int((height * (qr_conf['y'] / 100)) - (qr_img.size[1] / 2))
+                template.paste(qr_img.get_image(), (qx, qy))
                 # Save as PDF
                 cert_filename = f"{name.replace(' ', '_')}_{cert_id}.pdf"
                 cert_filepath = os.path.join(task_output_dir, cert_filename)

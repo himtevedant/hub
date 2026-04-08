@@ -18,8 +18,13 @@ export default function Dashboard({ session }) {
   const [senderMode, setSenderMode] = useState('auto');
   const [selectedSmtp, setSelectedSmtp] = useState('');
   
-  const [emailSubject, setEmailSubject] = useState('Congratulations on your Certificate - {course}');
-  const [emailBody, setEmailBody] = useState('Dear {name},<br><br>Please find attached your certificate for completing {course}.<br><br>Certificate ID: {cert_id}<br><br>Best Regards,<br>HIMTE Team');
+  const [emailSubject, setEmailSubject] = useState(localStorage.getItem('hcas_email_subject') || 'Congratulations on your Certificate - {course}');
+  const [emailBody, setEmailBody] = useState(localStorage.getItem('hcas_email_body') || 'Dear {name},<br><br>Please find attached your certificate for completing {course}.<br><br>Certificate ID: {cert_id}<br><br>Best Regards,<br>HIMTE Team');
+  
+  useEffect(() => {
+    localStorage.setItem('hcas_email_subject', emailSubject);
+    localStorage.setItem('hcas_email_body', emailBody);
+  }, [emailSubject, emailBody]);
   
   const [isProcessing, setIsProcessing] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
@@ -348,11 +353,27 @@ export default function Dashboard({ session }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label-small">Subject Line Template</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+               <label className="form-label-small">Subject Line Template</label>
+               <span style={{ fontSize: '0.6rem', color: 'var(--accent-secondary)' }}>Auto-Saved</span>
+            </div>
             <input 
               className="form-control-premium" 
               value={emailSubject}
               onChange={(e) => setEmailSubject(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+               <label className="form-label-small">Email Body (HTML Supported)</label>
+               <span style={{ fontSize: '0.6rem', color: 'var(--accent-secondary)' }}>Variables: {name}, {course}, {cert_id}</span>
+            </div>
+            <textarea 
+              className="form-control-premium" 
+              style={{ minHeight: '120px', resize: 'vertical', fontFamily: 'monospace', fontSize: '0.8rem' }}
+              value={emailBody}
+              onChange={(e) => setEmailBody(e.target.value)}
             />
           </div>
 
