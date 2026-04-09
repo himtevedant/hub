@@ -27,13 +27,31 @@ if not SUPABASE_URL or not SUPABASE_KEY:
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 def get_next_smtp(user_id, sender_mode, selected_smtp):
-    if sender_mode == 'manual' and selected_smtp:
-        res = supabase.table("smtp_accounts").select("*").eq("id", selected_smtp).eq("user_id", user_id).lt("sent_today", "daily_limit").execute()
-        return res.data[0] if res.data else None
-    else:
-        # Auto mode: Find first available
-        res = supabase.table("smtp_accounts").select("*").eq("user_id", user_id).lt("sent_today", "daily_limit").order("sent_today").limit(1).execute()
-        return res.data[0] if res.data else None
+    try:
+        if sender_mode == 'manual' and selected_smtp:
+            res = supabase.table("smtp_accounts").select("*").eq("id", selected_smtp).eq("user_id", user_id).execute()
+            if res.data:
+                account = res.data[0]
+                if account['sent_today'] < account['daily_limit']:
+                    return account
+            return None
+        else:
+            # Auto mode: Find available accounts and pick the least used
+            res = supabase.table("smtp_accounts").select("*").eq("user_id", user_id).eq("is_active", True).execute()
+            if not res.data:
+                return None
+            
+            # Filter in Python to avoid complex SQL syntax issues
+            available = [acc for acc in res.data if acc['sent_today'] < acc['daily_limit']]
+            if not available:
+                return None
+            
+            # Sort by least used today
+            available.sort(key=lambda x: x['sent_today'])
+            return available[0]
+    except Exception as e:
+        print(f"Error in get_next_smtp: {e}")
+        return None
 
 def process_certificates(task_id, user_id, csv_path, template_path, sender_mode, selected_smtp, template_config, email_subject, email_body, output_folder):
     try:
@@ -75,13 +93,13 @@ def process_certificates(task_id, user_id, csv_path, template_path, sender_mode,
                 draw = ImageDraw.Draw(template)
                 def get_font(size):
                     font_paths = [
-                        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-                        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                         "arial.ttf",
                         "C:\\Windows\\Fonts\\arial.ttf",
                         "C:\\Windows\\Fonts\\Arial.ttf",
                         "C:\\Windows\\Fonts\\segoeui.ttf",
-                        "C:\\Windows\\Fonts\\Calibri.ttf"
+                        "C:\\Windows\\Fonts\\Calibri.ttf",
+                        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
                     ]
                     for path in font_paths:
                         try:
@@ -96,17 +114,28 @@ def process_certificates(task_id, user_id, csv_path, template_path, sender_mode,
                     width, height = template.size
                     nx = width * (conf['x'] / 100)
                     ny = height * (conf['y'] / 100)
-                    draw.text((nx, ny), text, fill=conf.get('color', '#000000'), font=f)
+                    
+                    # Center the text at the coordinates
+                    # Use 'anchor' if Pillow version supports it (8.0.0+), else calculate
+                    try:
+                        draw.text((nx, ny), text, fill=conf.get('color', '#000000'), font=f, anchor="mm") # mm = middle middle
+                    except TypeError:
+                        # Fallback for older Pillow
+                        bbox = draw.textbbox((0, 0), text, font=f) if hasattr(draw, 'textbbox') else (0, 0, f.getsize(text)[0], f.getsize(text)[1])
+                        w = bbox[2] - bbox[0]
+                        h = bbox[3] - bbox[1]
+                        draw.text((nx - w/2, ny - h/2), text, fill=conf.get('color', '#000000'), font=f)
 
                 # Mock ID if missing
                 cert_id = verify_id or f"CERT-{uuid.uuid4().hex[:8].upper()}"
 
                 # Draw Texts
-                name_conf = template_config.get('name', {'x': 50, 'y': 40, 'size': 60, 'color': '#000000'})
-                course_conf = template_config.get('course', {'x': 50, 'y': 50, 'size': 40, 'color': '#000000'})
-                date_conf = template_config.get('date', {'x': 50, 'y': 60, 'size': 40, 'color': '#000000'})
-                verify_conf = template_config.get('verify_id', {'x': 50, 'y': 70, 'size': 30, 'color': '#000000'})
-                qr_conf = template_config.get('qr', {'x': 80, 'y': 80, 'size': 4})
+                # Default configs if missing
+                name_conf = template_config.get('name', {'x': 50, 'y': 45, 'size': 60, 'color': '#000000'})
+                course_conf = template_config.get('course', {'x': 50, 'y': 55, 'size': 40, 'color': '#000000'})
+                date_conf = template_config.get('date', {'x': 50, 'y': 65, 'size': 40, 'color': '#000000'})
+                verify_conf = template_config.get('verify_id', {'x': 50, 'y': 75, 'size': 30, 'color': '#000000'})
+                qr_conf = template_config.get('qr', {'x': 85, 'y': 85, 'size': 4})
 
                 draw_text(name, name_conf)
                 draw_text(course, course_conf)

@@ -367,7 +367,7 @@ export default function Dashboard({ session }) {
           <div className="form-group">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                <label className="form-label-small">Email Body (HTML Supported)</label>
-               <span style={{ fontSize: '0.6rem', color: 'var(--accent-secondary)' }}>Variables: {name}, {course}, {cert_id}</span>
+               <span style={{ fontSize: '0.6rem', color: 'var(--accent-secondary)' }}>Variables: {"{name}"}, {"{course}"}, {"{cert_id}"}</span>
             </div>
             <textarea 
               className="form-control-premium" 
@@ -507,7 +507,7 @@ export default function Dashboard({ session }) {
                       key={k}
                       style={{
                         position: 'absolute', top: `${config[k].y}%`, left: `${config[k].x}%`,
-                        transform: isQR ? 'translate(-50%, -50%)' : 'translate(0, 0)',
+                        transform: 'translate(-50%, -50%)',
                         pointerEvents: 'none',
                         background: activeField === k ? 'var(--accent-primary)' : 'rgba(0,0,0,0.7)',
                         color: '#fff', padding: '2px 8px', borderRadius: '4px',
