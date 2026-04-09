@@ -13,6 +13,7 @@ from jose import jwt
 from PIL import Image, ImageDraw, ImageFont
 from werkzeug.utils import secure_filename
 from generator import process_certificates, process_direct_send, process_promotions
+from utils import get_font, draw_text_centered
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 
@@ -68,12 +69,19 @@ def require_auth(f):
 def manage_smtp():
     if request.method == 'GET':
         try:
-            # Daily reset logic for Postgres (Atomic) safely wrapped
+            # Atomic daily reset: only update if last_reset is not today
+            # supabase-py doesn't always support complex postgres expressions in .neq
+            # So we use a more standard string comparison or let the DB handle it via RPC if needed.
+            # For now, we'll use a safer approach.
             try:
-                supabase.table("smtp_accounts").update({"sent_today": 0, "last_reset": "now()"})\
-                    .neq("last_reset", "now()::date").execute()
-            except Exception as e:
-                print("Warning: Failed to reset daily SMTP limits:", e)
+                supabase.rpc('reset_smtp_limits_if_needed', {}).execute() 
+            except Exception as rpc_err:
+                # Fallback if RPC not defined or fails
+                try:
+                    supabase.table("smtp_accounts").update({"sent_today": 0, "last_reset": "now()"})\
+                        .filter("last_reset", "lt", "now()::date").execute()
+                except Exception as fallback_err:
+                    print(f"SMTP Reset Error (RPC and Fallback failed): {rpc_err} | {fallback_err}")
                 
             res = supabase.table("smtp_accounts").select("*").eq("user_id", request.user_id).execute()
             return jsonify(res.data)
@@ -352,34 +360,11 @@ def preview():
         draw = ImageDraw.Draw(img)
         width, height = img.size
         
-        def get_font(size):
-            font_paths = [
-                "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                "arial.ttf",
-                "C:\\Windows\\Fonts\\arial.ttf",
-                "C:\\Windows\\Fonts\\Arial.ttf",
-                "C:\\Windows\\Fonts\\segoeui.ttf",
-                "C:\\Windows\\Fonts\\Calibri.ttf"
-            ]
-            for path in font_paths:
-                try:
-                    return ImageFont.truetype(path, int(size))
-                except:
-                    continue
-            return ImageFont.load_default()
-                
-        def draw_text(text, conf):
-            f = get_font(conf['size'])
-            nx = width * (conf['x'] / 100)
-            ny = height * (conf['y'] / 100)
-            draw.text((nx, ny), text, fill=conf['color'], font=f)
-
-        # Draw Texts
-        draw_text(preview_name, name_conf)
-        draw_text(preview_course, course_conf)
-        draw_text(preview_date, date_conf)
-        draw_text(preview_id, verify_conf)
+        # Using shared utility logic for centering
+        draw_text_centered(draw, preview_name, name_conf, img.size)
+        draw_text_centered(draw, preview_course, course_conf, img.size)
+        draw_text_centered(draw, preview_date, date_conf, img.size)
+        draw_text_centered(draw, preview_id, verify_conf, img.size)
         
         # Add QR Code
         qr = qrcode.QRCode(box_size=int(qr_conf['size']), border=2)

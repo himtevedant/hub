@@ -14,6 +14,7 @@ import shutil
 import io
 from supabase import create_client, Client
 from dotenv import load_dotenv
+from utils import get_font, draw_text_centered
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 
@@ -91,56 +92,22 @@ def process_certificates(task_id, user_id, csv_path, template_path, sender_mode,
                 # Generate PDF (Simplification for SaaS - using existing logic)
                 template = Image.open(template_path).convert("RGB")
                 draw = ImageDraw.Draw(template)
-                def get_font(size):
-                    font_paths = [
-                        "arial.ttf",
-                        "C:\\Windows\\Fonts\\arial.ttf",
-                        "C:\\Windows\\Fonts\\Arial.ttf",
-                        "C:\\Windows\\Fonts\\segoeui.ttf",
-                        "C:\\Windows\\Fonts\\Calibri.ttf",
-                        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-                        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-                    ]
-                    for path in font_paths:
-                        try:
-                            return ImageFont.truetype(path, int(size))
-                        except:
-                            continue
-                    return ImageFont.load_default()
 
-                def draw_text(text, conf):
-                    if not text: return
-                    f = get_font(conf['size'])
-                    width, height = template.size
-                    nx = width * (conf['x'] / 100)
-                    ny = height * (conf['y'] / 100)
-                    
-                    # Center the text at the coordinates
-                    # Use 'anchor' if Pillow version supports it (8.0.0+), else calculate
-                    try:
-                        draw.text((nx, ny), text, fill=conf.get('color', '#000000'), font=f, anchor="mm") # mm = middle middle
-                    except TypeError:
-                        # Fallback for older Pillow
-                        bbox = draw.textbbox((0, 0), text, font=f) if hasattr(draw, 'textbbox') else (0, 0, f.getsize(text)[0], f.getsize(text)[1])
-                        w = bbox[2] - bbox[0]
-                        h = bbox[3] - bbox[1]
-                        draw.text((nx - w/2, ny - h/2), text, fill=conf.get('color', '#000000'), font=f)
 
                 # Mock ID if missing
                 cert_id = verify_id or f"CERT-{uuid.uuid4().hex[:8].upper()}"
 
-                # Draw Texts
-                # Default configs if missing
+                # Draw Texts using shared utility
                 name_conf = template_config.get('name', {'x': 50, 'y': 45, 'size': 60, 'color': '#000000'})
                 course_conf = template_config.get('course', {'x': 50, 'y': 55, 'size': 40, 'color': '#000000'})
                 date_conf = template_config.get('date', {'x': 50, 'y': 65, 'size': 40, 'color': '#000000'})
                 verify_conf = template_config.get('verify_id', {'x': 50, 'y': 75, 'size': 30, 'color': '#000000'})
                 qr_conf = template_config.get('qr', {'x': 85, 'y': 85, 'size': 4})
 
-                draw_text(name, name_conf)
-                draw_text(course, course_conf)
-                draw_text(date_str, date_conf)
-                draw_text(cert_id, verify_conf)
+                draw_text_centered(draw, name, name_conf, template.size)
+                draw_text_centered(draw, course, course_conf, template.size)
+                draw_text_centered(draw, date_str, date_conf, template.size)
+                draw_text_centered(draw, cert_id, verify_conf, template.size)
 
                 # Add QR Code
                 qr = qrcode.QRCode(box_size=int(qr_conf['size']), border=2)

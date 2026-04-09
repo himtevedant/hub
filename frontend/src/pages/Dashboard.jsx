@@ -502,25 +502,28 @@ export default function Dashboard({ session }) {
                 {Object.keys(config).map(k => {
                   const isQR = k === 'qr';
                   const visualSize = isQR ? (config[k].size * 37 * imageScale) : (config[k].size * imageScale);
-                  return (
-                    <div 
-                      key={k}
-                      style={{
-                        position: 'absolute', top: `${config[k].y}%`, left: `${config[k].x}%`,
-                        transform: 'translate(-50%, -50%)',
-                        pointerEvents: 'none',
-                        background: activeField === k ? 'var(--accent-primary)' : 'rgba(0,0,0,0.7)',
-                        color: '#fff', padding: '2px 8px', borderRadius: '4px',
-                        fontSize: isQR ? '0.6rem' : `${Math.max(visualSize, 8)}px`,
-                        fontWeight: 600, border: activeField === k ? '2px solid white' : '1px solid rgba(255,255,255,0.3)',
-                        zIndex: activeField === k ? 100 : 50,
-                        whiteSpace: 'nowrap', width: isQR ? `${visualSize}px` : 'auto',
-                        height: isQR ? `${visualSize}px` : 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center'
-                      }}
-                    >
-                      {isQR ? 'QR' : config[k].label}
-                    </div>
-                  );
+                    return (
+                      <div 
+                        key={k}
+                        style={{
+                          position: 'absolute', top: `${config[k].y}%`, left: `${config[k].x}%`,
+                          transform: 'translate(-50%, -50%)',
+                          pointerEvents: 'none',
+                          background: activeField === k ? 'var(--accent-primary)' : 'rgba(0,0,0,0.7)',
+                          border: activeField === k ? '2px solid white' : '1px solid rgba(255,255,255,0.3)',
+                          color: '#fff', padding: '2px 8px', borderRadius: '4px',
+                          fontSize: isQR ? '0.6rem' : `${Math.max(visualSize, 8)}px`,
+                          fontWeight: 600, 
+                          zIndex: activeField === k ? 100 : 50,
+                          whiteSpace: 'nowrap', width: isQR ? `${visualSize}px` : 'auto',
+                          height: isQR ? `${visualSize}px` : 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                        }}
+                      >
+                        {isQR ? 'QR' : config[k].label}
+                        {/* Center Anchor Point Indicator */}
+                        <div style={{ position: 'absolute', width: '4px', height: '4px', background: 'white', borderRadius: '50%', border: '1px solid black' }}></div>
+                      </div>
+                    );
                 })}
               </div>
             </div>
