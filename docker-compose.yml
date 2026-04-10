@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   backend:
     build: ./backend
@@ -8,7 +6,7 @@ services:
       - "5000:5000"
     volumes:
       - backend_uploads:/app/uploads
-      - backend_outputs:/app/outputs
+      - backend_outputs:/app/output
     env_file:
       - .env
     environment:

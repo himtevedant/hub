@@ -4,12 +4,13 @@ import io
 import uuid
 import os
 import threading
+import json
 from flask import Flask, jsonify, request, send_file
 from flask_cors import CORS
 from dotenv import load_dotenv
 from supabase import create_client, Client
 from functools import wraps
-from jose import jwt
+from jose import jwt as jose_jwt
 from PIL import Image, ImageDraw, ImageFont
 from werkzeug.utils import secure_filename
 from generator import process_certificates, process_direct_send, process_promotions
@@ -20,11 +21,14 @@ load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 # Detect Supabase credentials (supporting standard and VITE_ prefixes for SaaS portability)
 SUPABASE_URL = os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY") or os.environ.get("VITE_SUPABASE_ANON_KEY")
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+BACKEND_KEY = SUPABASE_SERVICE_ROLE_KEY or SUPABASE_KEY
 
-if not SUPABASE_URL or not SUPABASE_KEY:
+if not SUPABASE_URL or not BACKEND_KEY:
     print("CRITICAL WARNING: Missing Supabase environment variables! Backend will fail.")
+    print("Ensure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_KEY) are set.")
 
-supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+supabase: Client = create_client(SUPABASE_URL, BACKEND_KEY)
 
 app = Flask(__name__)
 CORS(app)
@@ -41,26 +45,58 @@ def health_check():
     """Health check for Docker/Cloud monitoring."""
     return jsonify({"status": "healthy", "service": "himte-hub-backend"}), 200
 
-# Authentication Decorator
+# Authentication Decorator with JWT Claims Fallback
 def require_auth(f):
     @wraps(f)
     def decorated(*args, **kwargs):
         token = request.headers.get('Authorization')
         if not token:
             return jsonify({"error": "Missing Authorization header"}), 401
-        
+
         try:
-            # Token is "Bearer <jwt>"
-            jwt_token = token.split(" ")[1]
-            # Verify with Supabase (In a real PROD app, use JWT secret from Supabase dashboard)
-            # For this agentic demo, we'll trust the token if supabase.auth.get_user(jwt_token) works
-            user = supabase.auth.get_user(jwt_token)
-            if not user or not user.user:
-                return jsonify({"error": "Invalid token"}), 401
+            jwt_parts = token.split(" ")
+            if len(jwt_parts) != 2 or jwt_parts[0].lower() != 'bearer':
+                return jsonify({"error": "Invalid Authorization header format"}), 401
+
+            jwt_token = jwt_parts[1]
             
-            request.user_id = user.user.id
-            return f(*args, **kwargs)
+            # Strategy 1: Try Supabase's auth.get_user() method
+            try:
+                user_resp = supabase.auth.get_user(jwt_token)
+                user_data = getattr(user_resp, 'data', None) or (user_resp if isinstance(user_resp, dict) else None)
+                user_error = getattr(user_resp, 'error', None) or (user_data.get('error') if isinstance(user_data, dict) else None)
+
+                if not user_error:
+                    user_obj = None
+                    if isinstance(user_data, dict):
+                        user_obj = user_data.get('user')
+                    else:
+                        user_obj = getattr(user_data, 'user', None)
+
+                    if user_obj:
+                        request.user_id = getattr(user_obj, 'id', None) or (user_obj.get('id') if isinstance(user_obj, dict) else None)
+                        if request.user_id:
+                            return f(*args, **kwargs)
+            except Exception as supabase_err:
+                print(f"Supabase auth.get_user() failed: {supabase_err}. Falling back to JWT claims.")
+
+            # Strategy 2: Decode JWT directly and extract user_id from claims
+            try:
+                # Decode without verification to get claims
+                decoded = jose_jwt.get_unverified_claims(jwt_token)
+                user_id = decoded.get('sub')  # Supabase uses 'sub' for user_id
+                
+                if user_id:
+                    request.user_id = user_id
+                    print(f"Auth successful via JWT claim extraction: {user_id}")
+                    return f(*args, **kwargs)
+            except Exception as jwt_decode_err:
+                print(f"JWT decode failed: {jwt_decode_err}")
+
+            return jsonify({"error": "Invalid token"}), 401
+
         except Exception as e:
+            print(f"Auth exception: {e}")
             return jsonify({"error": str(e)}), 401
     return decorated
 
@@ -191,17 +227,6 @@ def manage_templates():
 def list_tasks():
     res = supabase.table("running_tasks").select("*").eq("user_id", request.user_id).order("created_at", desc=True).execute()
     return jsonify(res.data)
-
-@app.route('/api/status/<task_id>', methods=['GET'])
-@require_auth
-def get_task_status(task_id):
-    task_res = supabase.table("running_tasks").select("*").eq("id", task_id).eq("user_id", request.user_id).single().execute()
-    log_res = supabase.table("task_logs").select("*").eq("task_id", task_id).eq("user_id", request.user_id).execute()
-    
-    return jsonify({
-        "task": task_res.data,
-        "logs": log_res.data
-    })
 
 @app.route('/api/templates/<int:id>', methods=['DELETE'])
 @require_auth

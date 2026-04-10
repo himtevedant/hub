@@ -46,6 +46,20 @@ export default function Dashboard({ session }) {
     fetchSavedTemplates();
   }, []);
 
+  const handleUnauthorized = (error) => {
+    const serverMessage = error?.response?.data?.error;
+    const message = serverMessage || 'Unauthorized. Please sign in again.';
+    alert(message);
+    navigate('/auth');
+  };
+
+  const getErrorMessage = (error, fallback) => {
+    if (error?.response?.status === 401) {
+      return 'Unauthorized. Please sign in again.';
+    }
+    return error?.response?.data?.error || error?.message || fallback;
+  };
+
   const fetchSavedTemplates = async () => {
     try {
       const { data } = await axios.get('/api/templates', {
@@ -54,6 +68,9 @@ export default function Dashboard({ session }) {
       setSavedTemplates(data);
     } catch (err) {
       console.error(err);
+      if (err?.response?.status === 401) {
+        handleUnauthorized(err);
+      }
     }
   };
 
@@ -65,6 +82,9 @@ export default function Dashboard({ session }) {
       setSmtpAccounts(data);
     } catch (err) {
       console.error(err);
+      if (err?.response?.status === 401) {
+        handleUnauthorized(err);
+      }
     }
   };
 
@@ -98,7 +118,11 @@ export default function Dashboard({ session }) {
       setPreviewImage(res.data.preview_base64);
     } catch (err) {
       console.error(err);
-      alert('Error fetching preview');
+      if (err?.response?.status === 401) {
+        handleUnauthorized(err);
+      } else {
+        alert(getErrorMessage(err, 'Error fetching preview'));
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -217,7 +241,11 @@ export default function Dashboard({ session }) {
       navigate(`/status?task_id=${taskId}`);
     } catch (error) {
       console.error("Error during generation", error);
-      alert("Failed to start generation. Check console for details.");
+      if (error?.response?.status === 401) {
+        handleUnauthorized(error);
+      } else {
+        alert(getErrorMessage(error, 'Failed to start generation. Check console for details.'));
+      }
     } finally {
       setIsProcessing(false);
     }
