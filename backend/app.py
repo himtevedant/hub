@@ -250,7 +250,10 @@ def start_process():
         template_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(f"{uuid.uuid4()}_{template_file.filename}"))
         template_file.save(template_path)
     
-    template_config = json.loads(request.form.get('template_config', '{}'))
+    try:
+        template_config = json.loads(request.form.get('template_config', '{}'))
+    except ValueError:
+        template_config = {}
     email_subject = request.form.get('email_subject', 'Your Certificate')
     email_body = request.form.get('email_body', 'Dear {name}, please find attached your certificate.')
     sender_mode = request.form.get('sender_mode', 'auto')
@@ -336,7 +339,10 @@ def preview():
     import pandas as pd
     
     template_config_str = request.form.get('template_config', '{}')
-    template_config = json.loads(template_config_str)
+    try:
+        template_config = json.loads(template_config_str)
+    except ValueError:
+        template_config = {}
     preset_id = request.form.get('preset_id')
     csv_file = request.files.get('csv')
     

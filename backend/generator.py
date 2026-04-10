@@ -59,6 +59,9 @@ def get_next_smtp(user_id, sender_mode, selected_smtp):
 def process_certificates(task_id, user_id, csv_path, template_path, sender_mode, selected_smtp, template_config, email_subject, email_body, output_folder):
     try:
         df = pd.read_csv(csv_path)
+        df.columns = df.columns.str.lower()
+        # Filter out rows with missing or empty name/email
+        df = df[df['name'].notna() & df['email'].notna() & (df['name'].astype(str).str.strip() != '') & (df['email'].astype(str).str.strip() != '')]
         total_records = len(df)
         
         supabase.table("running_tasks").insert({
@@ -204,6 +207,9 @@ def process_certificates(task_id, user_id, csv_path, template_path, sender_mode,
 def process_direct_send(task_id, user_id, csv_path, zip_path, sender_mode, selected_smtp, email_subject, email_body, output_folder):
     try:
         df = pd.read_csv(csv_path)
+        df.columns = df.columns.str.lower()
+        # Filter out rows with missing or empty name/email
+        df = df[df['name'].notna() & df['email'].notna() & (df['name'].astype(str).str.strip() != '') & (df['email'].astype(str).str.strip() != '')]
         total_records = len(df)
         
         supabase.table("running_tasks").insert({
@@ -287,6 +293,9 @@ def process_direct_send(task_id, user_id, csv_path, zip_path, sender_mode, selec
 def process_promotions(task_id, user_id, csv_path, poster_path, sender_mode, selected_smtp, email_subject, email_body, output_folder):
     try:
         df = pd.read_csv(csv_path)
+        df.columns = df.columns.str.lower()
+        # Filter out rows with missing or empty name/email
+        df = df[df['name'].notna() & df['email'].notna() & (df['name'].astype(str).str.strip() != '') & (df['email'].astype(str).str.strip() != '')]
         total_records = len(df)
         
         supabase.table("running_tasks").insert({
