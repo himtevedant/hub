@@ -174,7 +174,7 @@ def process_certificates(task_id, user_id, csv_path, template_path, sender_mode,
                 supabase.table("task_logs").insert({
                     "task_id": task_id,
                     "user_id": user_id,
-                    "email": row.get('email', 'Unknown'),
+                    "email": str(row.get('email', 'Unknown')),
                     "status": "Failed",
                     "error_msg": str(e)
                 }).execute()
@@ -276,7 +276,7 @@ def process_direct_send(task_id, user_id, csv_path, zip_path, sender_mode, selec
                 
             except Exception as e:
                 failed += 1
-                supabase.table("task_logs").insert({ "task_id": task_id, "user_id": user_id, "email": row.get('email', 'Unknown'), "status": "Failed", "error_msg": str(e) }).execute()
+                supabase.table("task_logs").insert({ "task_id": task_id, "user_id": user_id, "email": str(row.get('email', 'Unknown')), "status": "Failed", "error_msg": str(e) }).execute()
         
         supabase.table("running_tasks").update({ "status": "Completed", "processed_records": processed, "failed_records": failed }).eq("id", task_id).execute()
         shutil.rmtree(extract_dir)
@@ -336,7 +336,7 @@ def process_promotions(task_id, user_id, csv_path, poster_path, sender_mode, sel
                 time.sleep(1)
             except Exception as e:
                 failed += 1
-                supabase.table("task_logs").insert({ "task_id": task_id, "user_id": user_id, "email": row.get('email', 'Unknown'), "status": "Failed", "error_msg": str(e) }).execute()
+                supabase.table("task_logs").insert({ "task_id": task_id, "user_id": user_id, "email": str(row.get('email', 'Unknown')), "status": "Failed", "error_msg": str(e) }).execute()
         
         supabase.table("running_tasks").update({ "status": "Completed", "processed_records": processed, "failed_records": failed }).eq("id", task_id).execute()
         
