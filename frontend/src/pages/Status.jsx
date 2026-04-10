@@ -95,7 +95,7 @@ export default function Status({ session }) {
   };
 
   const completionPercent = task && task.total_records > 0 
-    ? Math.min(100, ((task.processed_records + task.failed_records) / task.total_records) * 100) 
+    ? Math.min(100, (((task.processed_records || 0) + (task.failed_records || 0)) / task.total_records) * 100) 
     : 0;
 
   return (

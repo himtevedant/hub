@@ -66,6 +66,8 @@ def process_certificates(task_id, user_id, csv_path, template_path, sender_mode,
             "user_id": user_id,
             "total_records": total_records,
             "status": "Running",
+            "processed_records": 0,
+            "failed_records": 0,
             "csv_path": csv_path,
             "template_path": template_path
         }).execute()
@@ -208,7 +210,9 @@ def process_direct_send(task_id, user_id, csv_path, zip_path, sender_mode, selec
             "id": task_id,
             "user_id": user_id,
             "total_records": total_records,
-            "status": "Running"
+            "status": "Running",
+            "processed_records": 0,
+            "failed_records": 0
         }).execute()
         
         extract_dir = os.path.join(output_folder, f"temp_{task_id}")
@@ -289,7 +293,9 @@ def process_promotions(task_id, user_id, csv_path, poster_path, sender_mode, sel
             "id": task_id,
             "user_id": user_id,
             "total_records": total_records,
-            "status": "Running"
+            "status": "Running",
+            "processed_records": 0,
+            "failed_records": 0
         }).execute()
         
         processed = 0
